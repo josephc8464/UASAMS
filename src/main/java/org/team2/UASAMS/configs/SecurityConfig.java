@@ -48,6 +48,7 @@ public class SecurityConfig {
                         .requestMatchers("/student/**").hasRole("STUDENT")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/faculty/**").hasAnyRole("ADMIN","REVIEWER", "PROVIDER", "STEWARD", "STAFF", "SUPPORT")
+                        .requestMatchers("/reviewer/**").hasAnyRole("ADMIN", "REVIEWER")
                         .anyRequest().authenticated()
                 )
                 .userDetailsService(customUserDetailsService)
