@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Apply - ' + ${scholarshipName}">Scholarship Application</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/student/home}">UASAMS | Student Portal</a>
+        <div class="d-flex align-items-center gap-2">
+            <a class="btn btn-outline-light btn-sm" th:href="@{/scholarships}">&larr; All Scholarships</a>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button type="submit" class="btn btn-light btn-sm">Logout</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    <!-- Flash Alerts -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}">Success</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${errorMessage}">Error</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <!-- Scholarship & Status Header -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <h2 class="mb-0" th:text="${app.scholarshipName}">Scholarship Name</h2>
+                        <span class="badge"
+                              th:classappend="${status == 'SUBMITTED'} ? 'bg-success' : 'bg-warning text-dark'"
+                              th:text="${status}">DRAFT</span>
+                    </div>
+                    <p class="text-muted mb-2" th:text="${app.scholarshipDescription}">Scholarship description</p>
+                    <div class="small text-secondary">
+                        <strong>Award:</strong>
+                        <span th:text="${'$' + #numbers.formatDecimal(app.awardAmount, 1, 'COMMA', 2, 'POINT')}">$1,000.00</span>
+                        <span class="mx-2">&bull;</span>
+                        <strong>Deadline:</strong>
+                        <span th:text="${app.deadline != null ? #temporals.format(app.deadline, 'MMM dd, yyyy HH:mm') : 'N/A'}">Dec 31, 2026</span>
+                        <th:block th:if="${submittedAt != null}">
+                            <span class="mx-2">&bull;</span>
+                            <strong>Submitted:</strong>
+                            <span th:text="${#temporals.format(submittedAt, 'MMM dd, yyyy HH:mm')}">Nov 27, 2026</span>
+                        </th:block>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Locked Banner if Submitted -->
+    <div th:if="${status == 'SUBMITTED'}" class="alert alert-info">
+        This application has been submitted and is locked from further edits.
+    </div>
+
+    <!-- Dynamic Application Form -->
+    <form th:action="@{/applications/{id}/submit(id=${applicationId})}"
+          method="post"
+          enctype="multipart/form-data">
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">Application Questions</h5>
+            </div>
+            <div class="card-body">
+                <div th:if="${#lists.isEmpty(app.questions)}" class="text-muted">
+                    This scholarship does not require any custom questions. Click <strong>Submit Application</strong> below to apply.
+                </div>
+
+                <div th:each="q, iterStat : ${app.questions}" class="mb-4 pb-3 border-bottom">
+                    <label class="form-label fw-semibold" th:for="${'question_' + q.id}">
+                        <span th:text="${iterStat.count + '. ' + q.questionText}">1. Question prompt</span>
+                        <span th:if="${q.required}" class="text-danger ms-1" title="Required">*</span>
+                        <span class="badge bg-light text-secondary border ms-2 fw-normal"
+                              th:text="${q.inputType.name()}">TEXT</span>
+                    </label>
+
+                    <!-- Resolve input widget dynamically by ScholarshipQuestionInputType -->
+                    <div th:switch="${q.inputType.name()}">
+
+                        <!-- NUMBER -->
+                        <div th:case="'NUMBER'">
+                            <input type="number"
+                                   step="any"
+                                   class="form-control"
+                                   th:id="${'question_' + q.id}"
+                                   th:name="${'question_' + q.id}"
+                                   th:value="${app.answersByQuestionId[q.id]}"
+                                   th:disabled="${status == 'SUBMITTED'}"
+                                   placeholder="Enter a numeric value">
+                        </div>
+
+                        <!-- ESSAY / LONG_TEXT -->
+                        <div th:case="'ESSAY'">
+                            <textarea class="form-control"
+                                      rows="5"
+                                      th:id="${'question_' + q.id}"
+                                      th:name="${'question_' + q.id}"
+                                      th:text="${app.answersByQuestionId[q.id]}"
+                                      th:disabled="${status == 'SUBMITTED'}"
+                                      placeholder="Write your essay response here..."></textarea>
+                        </div>
+
+                        <!-- DATE -->
+                        <div th:case="'DATE'">
+                            <input type="date"
+                                   class="form-control"
+                                   th:id="${'question_' + q.id}"
+                                   th:name="${'question_' + q.id}"
+                                   th:value="${app.answersByQuestionId[q.id]}"
+                                   th:disabled="${status == 'SUBMITTED'}">
+                        </div>
+
+                        <!-- BOOLEAN / YES_NO -->
+                        <div th:case="'BOOLEAN'">
+                            <select class="form-select"
+                                    th:id="${'question_' + q.id}"
+                                    th:name="${'question_' + q.id}"
+                                    th:disabled="${status == 'SUBMITTED'}">
+                                <option value="">-- Select Yes or No --</option>
+                                <option value="Yes" th:selected="${app.answersByQuestionId[q.id] == 'Yes'}">Yes</option>
+                                <option value="No" th:selected="${app.answersByQuestionId[q.id] == 'No'}">No</option>
+                            </select>
+                        </div>
+
+                        <!-- FILE UPLOAD -->
+                        <div th:case="'FILE'">
+                            <input type="file"
+                                   class="form-control"
+                                   th:id="${'question_' + q.id}"
+                                   th:name="${'question_' + q.id}"
+                                   th:disabled="${status == 'SUBMITTED'}">
+                            <div th:if="${app.answersByQuestionId[q.id] != null}" class="form-text text-success mt-1">
+                                Current uploaded file: <strong th:text="${app.answersByQuestionId[q.id]}">document.pdf</strong>
+                            </div>
+                        </div>
+
+                        <!-- DEFAULT / TEXT -->
+                        <div th:case="*">
+                            <input type="text"
+                                   class="form-control"
+                                   th:id="${'question_' + q.id}"
+                                   th:name="${'question_' + q.id}"
+                                   th:value="${app.answersByQuestionId[q.id]}"
+                                   th:disabled="${status == 'SUBMITTED'}"
+                                   placeholder="Enter your answer">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Uploaded Documents Summary -->
+                <div th:if="${!#lists.isEmpty(app.documents)}" class="mt-3">
+                    <h6 class="fw-semibold">Attached Documents</h6>
+                    <ul class="list-group">
+                        <li th:each="doc : ${app.documents}" class="list-group-item d-flex justify-content-between align-items-center">
+                            <span th:text="${doc.fileName}">transcript.pdf</span>
+                            <span class="small text-muted"
+                                  th:text="${doc.uploadTime != null ? #temporals.format(doc.uploadTime, 'MMM dd, yyyy HH:mm') : ''}">
+                                Uploaded
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons (Only shown while in DRAFT) -->
+        <div th:if="${status != 'SUBMITTED'}" class="d-flex justify-content-end gap-2">
+            <button type="submit"
+                    class="btn btn-outline-secondary"
+                    th:formaction="@{/applications/{id}/save(id=${applicationId})}">
+                Save Draft
+            </button>
+            <button type="submit"
+                    class="btn btn-primary"
+                    onclick="return confirm('Submit this application? Once submitted, you cannot edit your answers.');">
+                Submit Application
+            </button>
+        </div>
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
