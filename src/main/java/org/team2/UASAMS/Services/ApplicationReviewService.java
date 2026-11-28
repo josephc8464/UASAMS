@@ -24,6 +24,20 @@ import org.team2.UASAMS.Repos.UserRepository;
 
 import jakarta.transaction.Transactional;
 
+/**
+ * Service layer for committee evaluation of submitted {@link Application} records
+ * within the UASAMS system.
+ * <p>
+ * Handles retrieving submitted applications for the reviewer queue, building detailed read-only
+ * inspection views with applicant profiles and answers, and creating, updating, or deleting
+ * {@link ApplicationReview} evaluations while maintaining bidirectional entity links.
+ * </p>
+ *
+ * @author Team 2
+ * @since 11/25/26
+ * @see ApplicationReview
+ * @see ApplicationReviewRepository
+ */
 @Service
 public class ApplicationReviewService {
 
@@ -31,6 +45,13 @@ public class ApplicationReviewService {
     private final ApplicationRepository applicationRepository;
     private final UserRepository userRepository;
 
+    /**
+     * Constructs an {@code ApplicationReviewService} with required repositories.
+     *
+     * @param reviewRepository      repository for querying and persisting {@link ApplicationReview} records
+     * @param applicationRepository repository for retrieving target {@link Application} records
+     * @param userRepository        repository for verifying reviewer {@link User} accounts and roles
+     */
     public ApplicationReviewService(
             ApplicationReviewRepository reviewRepository,
             ApplicationRepository applicationRepository,
@@ -41,7 +62,10 @@ public class ApplicationReviewService {
     }
 
     /**
-     * Returns all SUBMITTED applications available for committee review.
+     * Retrieves all applications currently in {@link ApplicationStatus#SUBMITTED} status
+     * for display in the reviewer queue.
+     *
+     * @return list of submitted {@link Application} entities eligible for review
      */
     @Transactional
     public List<Application> getSubmittedApplicationsForReview() {
@@ -51,8 +75,15 @@ public class ApplicationReviewService {
     }
 
     /**
-     * Loads full application details, student profile, answers, documents, and reviews
-     * for the reviewer inspection page (/reviewer/applications/{id}).
+     * Builds a complete read-only detail projection of a submitted application, including applicant
+     * academic profile, custom question responses, uploaded documents, and all committee reviews.
+     *
+     * @param applicationId unique identifier of the target {@link Application}
+     * @param currentUser   the authenticated reviewer or administrator inspecting the application
+     * @return a populated {@link ReviewerApplicationDetailView} DTO for rendering
+     * @throws AccessDeniedException  if the user is unauthenticated or lacks reviewer/admin permissions
+     * @throws NoSuchElementException if no application exists with {@code applicationId}
+     * @throws IllegalStateException  if the target application is not in {@link ApplicationStatus#SUBMITTED} status
      */
     @Transactional
     public ReviewerApplicationDetailView getApplicationForReview(Long applicationId, User currentUser) {
@@ -129,8 +160,18 @@ public class ApplicationReviewService {
     }
 
     /**
-     * Creates or updates a review for a SUBMITTED application, maintaining bidirectional
-     * links on both Application and User (reviewer).
+     * Creates a new {@link ApplicationReview} or updates the current reviewer's existing evaluation
+     * on a submitted application, synchronizing bidirectional links on both parent entities.
+     *
+     * @param applicationId unique identifier of the target {@link Application}
+     * @param currentUser   the authenticated reviewer submitting the evaluation
+     * @param rating        numeric score between 1 and 10 (inclusive)
+     * @param comments      optional written feedback explaining the evaluation
+     * @return the persisted {@link ApplicationReview} entity
+     * @throws AccessDeniedException    if the user lacks reviewer/admin permissions
+     * @throws IllegalArgumentException if {@code rating} is outside the 1–10 range
+     * @throws NoSuchElementException   if no application exists with {@code applicationId}
+     * @throws IllegalStateException    if the target application is not in {@link ApplicationStatus#SUBMITTED} status
      */
     @Transactional
     public ApplicationReview submitOrUpdateReview(
@@ -168,7 +209,13 @@ public class ApplicationReviewService {
     }
 
     /**
-     * Deletes a review and unlinks it cleanly from both Application and User (reviewer).
+     * Deletes an existing {@link ApplicationReview} and unlinks it from both the parent
+     * {@link Application} and the reviewer {@link User}.
+     *
+     * @param reviewId    unique identifier of the review to delete
+     * @param currentUser the authenticated reviewer or administrator requesting deletion
+     * @throws AccessDeniedException  if the user is neither the review's author nor an administrator
+     * @throws NoSuchElementException if no review exists with {@code reviewId}
      */
     @Transactional
     public void deleteReview(Long reviewId, User currentUser) {
@@ -209,6 +256,9 @@ public class ApplicationReviewService {
         return managedUser;
     }
 
+    /**
+     * Lightweight projection of an {@link ApplicationDocument} for reviewer display.
+     */
     public record DocumentSummary(
             Long id,
             String fileName,
@@ -216,6 +266,9 @@ public class ApplicationReviewService {
             LocalDateTime uploadTime
     ) {}
 
+    /**
+     * Lightweight projection of an {@link ApplicationReview} for committee feedback lists.
+     */
     public record ReviewSummary(
             Long id,
             String reviewerName,
@@ -225,6 +278,10 @@ public class ApplicationReviewService {
             LocalDateTime reviewDateTime
     ) {}
 
+    /**
+     * Read-only view model containing full application context, student profile metrics,
+     * responses, documents, and committee reviews for the reviewer inspection page.
+     */
     public record ReviewerApplicationDetailView(
             Long applicationId,
             Long scholarshipId,

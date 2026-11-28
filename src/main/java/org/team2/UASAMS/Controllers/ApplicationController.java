@@ -20,6 +20,16 @@ import org.team2.UASAMS.Services.ApplicationService;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+/**
+ * Spring MVC controller exposing student endpoints under {@code /applications} for starting,
+ * viewing, saving drafts, deleting drafts, and submitting scholarship {@link Application} records
+ * via {@link ApplicationService}.
+ *
+ * @author Team 2
+ * @since 11/25/26
+ * @see Application
+ * @see ApplicationService
+ */
 @Controller
 @RequestMapping("/applications")
 @PreAuthorize("hasRole('STUDENT')")
@@ -27,6 +37,11 @@ public class ApplicationController {
 
     private final ApplicationService applicationService;
 
+    /**
+     * Constructs an {@code ApplicationController} with the required application service.
+     *
+     * @param applicationService service managing application lifecycle operations
+     */
     public ApplicationController(ApplicationService applicationService) {
         this.applicationService = applicationService;
     }
@@ -34,6 +49,11 @@ public class ApplicationController {
     /**
      * Starts a new draft application for a scholarship (or resumes an existing one)
      * and redirects to the application form page.
+     *
+     * @param scholarshipId      unique identifier of the target scholarship
+     * @param currentUser        the authenticated student user
+     * @param redirectAttributes flash attributes used to surface eligibility or state errors
+     * @return redirect to {@code /applications/{id}} on success, or {@code /scholarships} on failure
      */
     @PostMapping("/start/{scholarshipId}")
     public String startApplication(
@@ -50,8 +70,13 @@ public class ApplicationController {
     }
 
     /**
-     * Displays the application form with dynamically rendered ScholarshipQuestions
-     * based on each question's ScholarshipQuestionInputType.
+     * Displays the application form with dynamically rendered scholarship questions
+     * and any previously saved draft answers or uploaded documents.
+     *
+     * @param id          unique identifier of the application
+     * @param currentUser the authenticated student user
+     * @param model       UI model populated with application details
+     * @return view name for the student application form ({@code student/detail})
      */
     @GetMapping("/{id}")
     public String viewApplication(
@@ -71,7 +96,14 @@ public class ApplicationController {
     }
 
     /**
-     * Saves draft answers and uploaded documents without submitting.
+     * Saves partial draft answers and uploaded documents without finalizing submission.
+     *
+     * @param id                 unique identifier of the draft application
+     * @param currentUser        the authenticated student user
+     * @param allParams          map of submitted form field names to string values
+     * @param request            HTTP request used to extract uploaded multipart files
+     * @param redirectAttributes flash attributes for post-redirect feedback
+     * @return redirect back to {@code /applications/{id}}
      */
     @PostMapping("/{id}/save")
     public String saveDraft(
@@ -91,7 +123,14 @@ public class ApplicationController {
     }
 
     /**
-     * Saves all responses, validates required questions, and submits the application.
+     * Saves all responses, validates required questions and attachments, and submits the application.
+     *
+     * @param id                 unique identifier of the draft application
+     * @param currentUser        the authenticated student user
+     * @param allParams          map of submitted form field names to string values
+     * @param request            HTTP request used to extract uploaded multipart files
+     * @param redirectAttributes flash attributes for post-redirect feedback
+     * @return redirect back to {@code /applications/{id}}
      */
     @PostMapping("/{id}/submit")
     public String submitApplication(
@@ -109,6 +148,29 @@ public class ApplicationController {
         }
 
         return "redirect:/applications/" + id;
+    }
+
+    /**
+     * Deletes an unsubmitted draft application owned by the current student and redirects
+     * back to the scholarships listing.
+     *
+     * @param id                 unique identifier of the draft application to delete
+     * @param currentUser        the authenticated student user
+     * @param redirectAttributes flash attributes for deletion feedback
+     * @return redirect to {@code /scholarships}
+     */
+    @PostMapping("/{id}/delete")
+    public String deleteDraftApplication(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User currentUser,
+            RedirectAttributes redirectAttributes) {
+        try {
+            applicationService.deleteApplication(id, currentUser.getId());
+            redirectAttributes.addFlashAttribute("successMessage", "Draft application deleted.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/scholarships";
     }
 
     private Map<String, MultipartFile> extractFiles(HttpServletRequest request) {

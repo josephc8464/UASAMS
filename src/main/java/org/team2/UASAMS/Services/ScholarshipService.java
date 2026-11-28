@@ -27,6 +27,10 @@ public class ScholarshipService {
 
     private final ScholarshipRepository scholarshipRepository;
 
+    /**
+     * Periodically scans for {@link ScholarshipStatus#OPEN} scholarships whose submission
+     * deadline has passed and automatically transitions them to {@link ScholarshipStatus#CLOSED}.
+     */
     @Transactional
     @Scheduled(fixedRate = 60000) // Runs every 60 seconds (adjust as needed)
     public void closeExpiredScholarships() {
@@ -50,6 +54,13 @@ public class ScholarshipService {
         this.scholarshipRepository = scholarshipRepository;
     }
 
+    /**
+     * Retrieves a single {@link Scholarship} by its unique primary key identifier.
+     *
+     * @param id unique identifier of the scholarship
+     * @return the matching {@link Scholarship} entity
+     * @throws IllegalArgumentException if no scholarship exists with {@code id}
+     */
     public Scholarship getScholarshipById(Long id) {
         return scholarshipRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Scholarship not found with id: " + id));

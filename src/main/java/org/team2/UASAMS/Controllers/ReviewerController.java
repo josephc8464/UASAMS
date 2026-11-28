@@ -14,22 +14,42 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.team2.UASAMS.Entities.Application;
+import org.team2.UASAMS.Entities.ApplicationReview;
 import org.team2.UASAMS.Entities.User;
 import org.team2.UASAMS.Services.ApplicationReviewService;
 import org.team2.UASAMS.Services.ApplicationReviewService.ReviewerApplicationDetailView;
 
+/**
+ * Spring MVC controller exposing committee reviewer endpoints under {@code /reviewer} for
+ * viewing submitted applications and submitting, updating, or deleting {@link ApplicationReview}
+ * evaluations via {@link ApplicationReviewService}.
+ *
+ * @author Team 2
+ * @since 11/25/26
+ * @see ApplicationReview
+ * @see ApplicationReviewService
+ */
 @Controller
 @RequestMapping("/reviewer")
 public class ReviewerController {
 
     private final ApplicationReviewService reviewService;
 
+    /**
+     * Constructs a {@code ReviewerController} with the required application review service.
+     *
+     * @param reviewService service managing committee application evaluations
+     */
     public ReviewerController(ApplicationReviewService reviewService) {
         this.reviewService = reviewService;
     }
 
     /**
-     * Reviewer queue listing all SUBMITTED applications.
+     * Displays the reviewer dashboard listing all submitted applications awaiting evaluation.
+     *
+     * @param currentUser the authenticated reviewer or administrator
+     * @param model       UI model populated with submitted applications and reviewer profile
+     * @return view name for the reviewer dashboard ({@code reviewer/dashboard})
      */
     @GetMapping
     public String reviewerDashboard(
@@ -43,7 +63,14 @@ public class ReviewerController {
     }
 
     /**
-     * View a single submitted application and submit/edit a review.
+     * Displays a single submitted application alongside applicant details, responses,
+     * attachments, and the review submission/edit form.
+     *
+     * @param id                 unique identifier of the target application
+     * @param currentUser        the authenticated reviewer or administrator
+     * @param model              UI model populated with {@link ReviewerApplicationDetailView}
+     * @param redirectAttributes flash attributes used if access is denied or application is invalid
+     * @return view name {@code reviewer/application-detail}, or redirect to {@code /reviewer} on error
      */
     @GetMapping("/applications/{id}")
     public String viewApplicationForReview(
@@ -62,7 +89,15 @@ public class ReviewerController {
     }
 
     /**
-     * Submit or update the current reviewer's rating and comments on an application.
+     * Submits a new review or updates the current reviewer's existing score and comments
+     * on a submitted application.
+     *
+     * @param id                 unique identifier of the target application
+     * @param rating             numeric evaluation score (1–10)
+     * @param comments           optional written feedback
+     * @param currentUser        the authenticated reviewer
+     * @param redirectAttributes flash attributes for confirmation or validation messages
+     * @return redirect back to {@code /reviewer/applications/{id}}
      */
     @PostMapping("/applications/{id}/review")
     public String submitReview(
@@ -81,7 +116,13 @@ public class ReviewerController {
     }
 
     /**
-     * Delete an existing review.
+     * Deletes an existing review evaluation and redirects back to the application inspection page.
+     *
+     * @param applicationId      unique identifier of the parent application
+     * @param reviewId           unique identifier of the review to delete
+     * @param currentUser        the authenticated reviewer or administrator
+     * @param redirectAttributes flash attributes for deletion feedback
+     * @return redirect back to {@code /reviewer/applications/{applicationId}}
      */
     @PostMapping("/applications/{applicationId}/reviews/{reviewId}/delete")
     public String deleteReview(

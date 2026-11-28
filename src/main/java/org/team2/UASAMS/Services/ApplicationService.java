@@ -33,6 +33,20 @@ import org.team2.UASAMS.Repos.StudentUserRepository;
 
 import jakarta.transaction.Transactional;
 
+/**
+ * Service layer managing the full lifecycle of student scholarship {@link Application} records
+ * within the UASAMS system.
+ * <p>
+ * Coordinates starting or resuming draft applications, enforcing major and deadline eligibility,
+ * saving text and file responses, validating required questions upon submission, and cleanly
+ * deleting draft applications and uploaded files.
+ * </p>
+ *
+ * @author Team 2
+ * @since 11/25/26
+ * @see Application
+ * @see ApplicationRepository
+ */
 @Service
 public class ApplicationService {
 
@@ -44,6 +58,15 @@ public class ApplicationService {
 
     private static final Path UPLOAD_DIR = Paths.get("uploads", "applications");
 
+    /**
+     * Constructs an {@code ApplicationService} with required repositories and answer service.
+     *
+     * @param applicationRepository         repository for persisting {@link Application} entities
+     * @param scholarshipRepository         repository for looking up target {@link Scholarship} listings
+     * @param studentUserRepository         repository for validating {@link StudentUser} accounts
+     * @param applicationAnswerService      service for validating and persisting question answers
+     * @param applicationDocumentRepository repository for managing uploaded {@link ApplicationDocument} metadata
+     */
     public ApplicationService(
             ApplicationRepository applicationRepository,
             ScholarshipRepository scholarshipRepository,
@@ -58,8 +81,15 @@ public class ApplicationService {
     }
 
     /**
-     * Starts a new DRAFT application for the student and scholarship, or returns
-     * the existing application if the student has already started/submitted one.
+     * Starts a new {@link ApplicationStatus#DRAFT} application for the given student and scholarship,
+     * or returns the student's existing application if one has already been started or submitted.
+     *
+     * @param scholarshipId unique identifier of the target {@link Scholarship}
+     * @param currentUser   the authenticated user initiating or resuming the application
+     * @return the existing or newly created {@link Application}
+     * @throws AccessDeniedException  if the user is unauthenticated or not a registered {@link StudentUser}
+     * @throws NoSuchElementException if no scholarship exists with {@code scholarshipId}
+     * @throws IllegalStateException  if the student is ineligible or the scholarship is not accepting applications
      */
     @Transactional
     public Application startOrResumeApplication(Long scholarshipId, User currentUser) {
@@ -84,6 +114,17 @@ public class ApplicationService {
         return createApplication(studentUser, scholarship);
     }
 
+    /**
+     * Validates student major eligibility, scholarship status, deadline, and duplicate constraints,
+     * then creates and links a new {@link ApplicationStatus#DRAFT} application.
+     *
+     * @param studentUser the eligible {@link StudentUser} applicant
+     * @param scholarship the open {@link Scholarship} being applied for
+     * @return the persisted {@link Application} entity
+     * @throws IllegalArgumentException if {@code studentUser} or {@code scholarship} is null
+     * @throws IllegalStateException    if major eligibility fails, scholarship is not {@link ScholarshipStatus#OPEN},
+     *                                  the deadline has passed, or the student already has an application
+     */
     @Transactional
     public Application createApplication(StudentUser studentUser, Scholarship scholarship) {
         if (studentUser == null || scholarship == null) {
@@ -111,7 +152,6 @@ public class ApplicationService {
         Application application = new Application();
         application.setStatus(ApplicationStatus.DRAFT);
 
-        // Synchronize bidirectional links on both parent entities
         studentUser.addApplication(application);
         scholarship.addApplication(application);
 
@@ -119,7 +159,15 @@ public class ApplicationService {
     }
 
     /**
-     * Deletes a specific uploaded document from a DRAFT application and unlinks its answer.
+     * Deletes a single uploaded {@link ApplicationDocument} from a draft application and removes
+     * its corresponding file from disk.
+     *
+     * @param applicationId unique identifier of the owning {@link Application}
+     * @param documentId    unique identifier of the {@link ApplicationDocument} to delete
+     * @param studentId     ID of the authenticated student requesting deletion
+     * @throws AccessDeniedException  if the student does not own the application or document
+     * @throws NoSuchElementException if the application or document does not exist
+     * @throws IllegalStateException  if the application has already been submitted
      */
     @Transactional
     public void deleteApplicationDocument(Long applicationId, Long documentId, Long studentId) {
@@ -142,8 +190,14 @@ public class ApplicationService {
     }
 
     /**
-     * Deletes a DRAFT application owned by the given student, removing any uploaded
-     * files from disk and unlinking all bidirectional entity relationships.
+     * Deletes a {@link ApplicationStatus#DRAFT} application owned by the given student, removing any
+     * uploaded files from disk and unlinking all bidirectional entity relationships.
+     *
+     * @param applicationId unique identifier of the draft {@link Application} to delete
+     * @param studentId     ID of the authenticated student owning the application
+     * @throws AccessDeniedException  if the student does not own the application
+     * @throws NoSuchElementException if no application exists with {@code applicationId}
+     * @throws IllegalStateException  if the application is not in {@link ApplicationStatus#DRAFT} status
      */
     @Transactional
     public void deleteApplication(Long applicationId, Long studentId) {
@@ -152,14 +206,12 @@ public class ApplicationService {
         if (application.getStatus() != ApplicationStatus.DRAFT) {
             throw new IllegalStateException("Only DRAFT applications can be deleted.");
         }
-        
-        // 1. Delete uploaded files from disk and unlink documents
+
         for (ApplicationDocument doc : List.copyOf(application.getDocuments())) {
             deleteStoredFileQuietly(doc.getFilePath());
             application.removeDocument(doc);
         }
 
-        // 2. Unlink answers from both ScholarshipQuestion and Application
         for (ApplicationAnswer answer : List.copyOf(application.getAnswers())) {
             if (answer.getQuestion() != null) {
                 answer.getQuestion().removeAnswer(answer);
@@ -167,7 +219,6 @@ public class ApplicationService {
             application.removeAnswer(answer);
         }
 
-        // 3. Unlink from StudentUser and Scholarship
         if (application.getStudentUser() != null) {
             application.getStudentUser().removeApplication(application);
         }
@@ -175,12 +226,19 @@ public class ApplicationService {
             application.getScholarship().removeApplication(application);
         }
 
-        // 4. Delete the application record
         applicationRepository.delete(application);
     }
 
     /**
-     * Saves draft answers (TEXT, NUMBER, ENUM, etc.) and uploaded files (FILE) for an application.
+     * Persists partial or updated draft responses (text/numeric/choice parameters and uploaded files)
+     * for a draft {@link Application}.
+     *
+     * @param applicationId unique identifier of the target {@link Application}
+     * @param studentId     ID of the authenticated student saving the draft
+     * @param allParams     map of form input names ({@code question_<id>}) to submitted string values
+     * @param fileParams    map of file input names ({@code question_<id>}) to uploaded {@link MultipartFile} objects
+     * @throws AccessDeniedException if the student does not own the application
+     * @throws IllegalStateException if the application has already been submitted
      */
     @Transactional
     public void saveDraftResponses(
@@ -214,6 +272,19 @@ public class ApplicationService {
         }
     }
 
+    /**
+     * Saves final form inputs, validates that all required {@link ScholarshipQuestion} items have been
+     * answered or uploaded, and transitions the application to {@link ApplicationStatus#SUBMITTED}.
+     *
+     * @param applicationId unique identifier of the {@link Application} to submit
+     * @param studentId     ID of the authenticated student submitting the application
+     * @param allParams     map of form input names to submitted string values
+     * @param fileParams    map of file input names to uploaded {@link MultipartFile} objects
+     * @return the submitted and persisted {@link Application} entity
+     * @throws AccessDeniedException if the student does not own the application
+     * @throws IllegalStateException if the application is already submitted, the scholarship is closed/expired,
+     *                               or any required question/file is missing
+     */
     @Transactional
     public Application submitApplication(
             Long applicationId,
@@ -237,7 +308,6 @@ public class ApplicationService {
             throw new IllegalStateException("The application deadline for this scholarship has passed.");
         }
 
-        // Persist any last-second edits from the form before validating required fields
         saveDraftResponses(applicationId, studentId, allParams, fileParams);
 
         Map<Long, String> savedAnswers = new HashMap<>();
@@ -247,7 +317,6 @@ public class ApplicationService {
             }
         }
 
-        // Enforce all required ScholarshipQuestions
         for (ScholarshipQuestion q : scholarship.getQuestions()) {
             if (q.isRequired()) {
                 if (q.getInputType() == ScholarshipQuestionInputType.FILE) {
@@ -270,6 +339,15 @@ public class ApplicationService {
         return applicationRepository.save(application);
     }
 
+    /**
+     * Loads a complete detail projection of a student's application for rendering the application form view.
+     *
+     * @param applicationId unique identifier of the {@link Application}
+     * @param studentId     ID of the authenticated student owning the application
+     * @return a populated {@link ApplicationDetailView} DTO
+     * @throws AccessDeniedException  if the student does not own the application
+     * @throws NoSuchElementException if no application exists with {@code applicationId}
+     */
     @Transactional
     public ApplicationDetailView getApplicationDetail(Long applicationId, Long studentId) {
         Application app = getOwnedApplication(applicationId, studentId);
@@ -338,11 +416,9 @@ public class ApplicationService {
             doc.setDocumentType("QUESTION_" + question.getId());
             doc.setUploadTime(LocalDateTime.now());
 
-            // Synchronize both sides of Application <-> ApplicationDocument
             application.addDocument(doc);
             applicationDocumentRepository.save(doc);
 
-            // Also record the uploaded filename on ApplicationAnswer so we know which question it satisfies
             applicationAnswerService.createApplicationAnswer(originalFilename, application, question);
 
         } catch (IOException e) {
@@ -360,6 +436,9 @@ public class ApplicationService {
         }
     }
 
+    /**
+     * Lightweight projection of an {@link ApplicationDocument} for UI display.
+     */
     public record DocumentSummary(
             Long id,
             String fileName,
@@ -367,6 +446,10 @@ public class ApplicationService {
             LocalDateTime uploadTime
     ) {}
 
+    /**
+     * Read-only view model containing scholarship metadata, application status, questions,
+     * saved answers, and uploaded documents for the student application form.
+     */
     public record ApplicationDetailView(
             Long id,
             Long scholarshipId,
