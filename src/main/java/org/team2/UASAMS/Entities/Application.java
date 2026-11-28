@@ -90,4 +90,118 @@ public class Application {
      */
     @OneToOne(mappedBy = "application", cascade = CascadeType.ALL)
     private AwardSelection awardSelection;
+
+    /**
+     * Attaches an {@link ApplicationReview} to this application and synchronizes both sides.
+     *
+     * @param review the review to add
+     */
+    public void addReview(ApplicationReview review) {
+        if (review == null) {
+            throw new IllegalArgumentException("Review must not be null.");
+        }
+        if (this.reviews == null) {
+            this.reviews = new ArrayList<>();
+        }
+        if (!this.reviews.contains(review)) {
+            this.reviews.add(review);
+        }
+        review.setApplication(this);
+    }
+
+    /**
+     * Detaches an {@link ApplicationReview} from this application and clears the owning reference.
+     *
+     * @param review the review to remove
+     */
+    public void removeReview(ApplicationReview review) {
+        if (review == null) {
+            return;
+        }
+        if (this.reviews != null) {
+            this.reviews.remove(review);
+        }
+        review.setApplication(null);
+    }
+
+    /**
+     * Attaches an {@link ApplicationDocument} to this application and synchronizes both sides.
+     *
+     * @param document the document to add
+     */
+    public void addDocument(ApplicationDocument document) {
+        if (document == null) {
+            throw new IllegalArgumentException("Document must not be null.");
+        }
+        if (this.documents == null) {
+            this.documents = new ArrayList<>();
+        }
+        if (!this.documents.contains(document)) {
+            this.documents.add(document);
+        }
+        document.setApplication(this);
+    }
+
+    /**
+     * Detaches an {@link ApplicationDocument} from this application and clears the owning reference.
+     *
+     * @param document the document to remove
+     */
+    public void removeDocument(ApplicationDocument document) {
+        if (document == null) {
+            return;
+        }
+        if (this.documents != null) {
+            this.documents.remove(document);
+        }
+        document.setApplication(null);
+    }
+
+    /**
+     * Attaches an {@link ApplicationAnswer} to this application and synchronizes both sides.
+     *
+     * @param answer the answer to add
+     */
+    public void addAnswer(ApplicationAnswer answer) {
+        if (answer == null) {
+            throw new IllegalArgumentException("Answer must not be null.");
+        }
+        if (this.answers == null) {
+            this.answers = new ArrayList<>();
+        }
+        if (!this.answers.contains(answer)) {
+            this.answers.add(answer);
+        }
+        answer.setApplication(this);
+    }
+
+    /**
+     * Detaches an {@link ApplicationAnswer} from this application and clears the owning reference.
+     *
+     * @param answer the answer to remove
+     */
+    public void removeAnswer(ApplicationAnswer answer) {
+        if (answer == null) {
+            return;
+        }
+        if (this.answers != null) {
+            this.answers.remove(answer);
+        }
+        answer.setApplication(null);
+    }
+
+    /**
+     * Assigns or clears the {@link AwardSelection} for this application and synchronizes both sides.
+     *
+     * @param awardSelection the award selection to link (or {@code null} to unlink)
+     */
+    public void assignAwardSelection(AwardSelection awardSelection) {
+        if (this.awardSelection != null && this.awardSelection != awardSelection) {
+            this.awardSelection.setApplication(null);
+        }
+        this.awardSelection = awardSelection;
+        if (awardSelection != null && awardSelection.getApplication() != this) {
+            awardSelection.setApplication(this);
+        }
+    }
 }

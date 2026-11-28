@@ -64,4 +64,38 @@ public class StudentUser extends User {
      */
     @OneToMany(mappedBy = "studentUser", cascade = CascadeType.ALL)
     private List<Application> applications = new ArrayList<>();
+
+    /**
+     * Attaches an {@link Application} to this student and synchronizes both sides.
+     *
+     * @param application the application to add
+     * @throws IllegalArgumentException if {@code application} is null
+     */
+    public void addApplication(Application application) {
+        if (application == null) {
+            throw new IllegalArgumentException("Application must not be null.");
+        }
+        if (this.applications == null) {
+            this.applications = new ArrayList<>();
+        }
+        if (!this.applications.contains(application)) {
+            this.applications.add(application);
+        }
+        application.setStudentUser(this);
+    }
+
+    /**
+     * Detaches an {@link Application} from this student and clears the owning reference.
+     *
+     * @param application the application to remove
+     */
+    public void removeApplication(Application application) {
+        if (application == null) {
+            return;
+        }
+        if (this.applications != null) {
+            this.applications.remove(application);
+        }
+        application.setStudentUser(null);
+    }
 }
