@@ -12,6 +12,7 @@
     <div class="container">
         <a class="navbar-brand fw-bold" th:href="@{/student/home}">UASAMS | Student Portal</a>
         <div class="d-flex align-items-center gap-2">
+            <a class="btn btn-outline-light btn-sm" th:href="@{/student/home}">&larr; Student Home</a>
             <form th:action="@{/logout}" method="post" class="m-0">
                 <button type="submit" class="btn btn-light btn-sm">Logout</button>
             </form>
@@ -20,7 +21,6 @@
 </nav>
 
 <div class="container">
-    <!-- Flash Feedback Alerts -->
     <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
         <span th:text="${successMessage}">Success</span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -35,6 +35,15 @@
             <h2 class="mb-0">Available Scholarships</h2>
             <p class="text-muted small mb-0">Explore open College of Engineering scholarship opportunities</p>
         </div>
+        <!-- My Drafts Button -->
+        <button type="button"
+                class="btn btn-outline-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#draftsModal">
+            My Drafts
+            <span class="badge bg-warning text-dark ms-1"
+                  th:text="${draftApplications != null ? #lists.size(draftApplications) : 0}">0</span>
+        </button>
     </div>
 
     <div class="card shadow-sm">
@@ -51,12 +60,15 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:if="${#lists.isEmpty(scholarships)}">
+                    <!-- Empty state when list is empty or none have eligibleMajors configured -->
+                    <tr th:if="${#lists.isEmpty(scholarships.?[!#sets.isEmpty(eligibleMajors)])}">
                         <td colspan="5" class="text-center py-4 text-muted">
                             No open scholarships are currently available. Please check back soon.
                         </td>
                     </tr>
-                    <tr th:each="scholarship : ${scholarships}">
+                    <!-- Only render scholarships that have at least one eligibleMajor -->
+                    <tr th:each="scholarship : ${scholarships}"
+                        th:if="${!#sets.isEmpty(scholarship.eligibleMajors)}">
                         <td>
                             <div class="fw-semibold" th:text="${scholarship.name}">Scholarship Title</div>
                             <div class="small text-muted" th:text="${scholarship.description}">Description</div>
@@ -68,20 +80,101 @@
                             Dec 31, 2026 23:59
                         </td>
                         <td>
-                            <span th:if="${#sets.isEmpty(scholarship.eligibleMajors)}" class="text-muted small">All Majors</span>
                             <span th:each="m : ${scholarship.eligibleMajors}"
                                   class="badge bg-secondary me-1 mb-1"
                                   th:text="${#strings.replace(m.name(), '_', ' ')}">Major</span>
                         </td>
                         <td class="text-end">
-                            <a class="btn btn-sm btn-primary"
-                               th:href="@{/scholarships/{id}(id=${scholarship.id})}">
-                                View Details
+                            <!-- Case 1: Student already submitted this scholarship -->
+                            <a th:if="${submittedAppIdsByScholarship != null and submittedAppIdsByScholarship.containsKey(scholarship.id)}"
+                               th:href="@{/applications/{id}(id=${submittedAppIdsByScholarship[scholarship.id]})}"
+                               class="btn btn-sm btn-outline-success">
+                                View Submitted
                             </a>
+
+                            <!-- Case 2: Student has an active DRAFT for this scholarship -->
+                            <a th:if="${(submittedAppIdsByScholarship == null or !submittedAppIdsByScholarship.containsKey(scholarship.id))
+                                       and draftAppIdsByScholarship != null and draftAppIdsByScholarship.containsKey(scholarship.id)}"
+                               th:href="@{/applications/{id}(id=${draftAppIdsByScholarship[scholarship.id]})}"
+                               class="btn btn-sm btn-warning text-dark fw-semibold">
+                                Continue Application
+                            </a>
+
+                            <!-- Case 3: No application started yet -->
+                            <form th:if="${(submittedAppIdsByScholarship == null or !submittedAppIdsByScholarship.containsKey(scholarship.id))
+                                          and (draftAppIdsByScholarship == null or !draftAppIdsByScholarship.containsKey(scholarship.id))}"
+                                  th:action="@{/applications/start/{id}(id=${scholarship.id})}"
+                                  method="post"
+                                  class="m-0">
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    Apply
+                                </button>
+                            </form>
                         </td>
                     </tr>
                     </tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Drafted Applications Modal -->
+<div class="modal fade" id="draftsModal" tabindex="-1" aria-labelledby="draftsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="draftsModalLabel">Drafted Scholarship Applications</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div th:if="${draftApplications == null or #lists.isEmpty(draftApplications)}"
+                     class="text-center py-4 text-muted">
+                    You do not have any drafted applications yet.
+                </div>
+                <div th:if="${draftApplications != null and !#lists.isEmpty(draftApplications)}"
+                     class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Scholarship</th>
+                            <th>Award</th>
+                            <th>Deadline</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="draft : ${draftApplications}">
+                            <td class="fw-semibold" th:text="${draft.scholarship.name}">Scholarship Name</td>
+                            <td th:text="${'$' + #numbers.formatDecimal(draft.scholarship.awardAmount, 1, 'COMMA', 2, 'POINT')}">
+                                $1,000.00
+                            </td>
+                            <td th:text="${draft.scholarship.deadline != null ? #temporals.format(draft.scholarship.deadline, 'MMM dd, yyyy HH:mm') : 'N/A'}">
+                                Dec 31, 2026 23:59
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-2">
+                                    <a th:href="@{/applications/{id}(id=${draft.id})}"
+                                       class="btn btn-sm btn-warning text-dark fw-semibold">
+                                        Continue Application
+                                    </a>
+                                    <form th:action="@{/applications/{id}/delete(id=${draft.id})}"
+                                          method="post"
+                                          class="m-0"
+                                          onsubmit="return confirm('Delete this draft application?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
