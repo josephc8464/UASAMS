@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- ==================== GUEST NAVBAR ==================== -->
+<nav th:fragment="navbar-guest"
+     class="navbar navbar-expand-lg"
+     style="background-color: #003366;">
+
+  <div class="container-fluid px-4">
+    <!-- Brand -->
+    <a class="navbar-brand fw-bold text-white" th:href="@{/guest/home}">
+      UASAMS
+    </a>
+
+    <!-- Logout -->
+    <div class="ms-auto">
+      <form th:action="@{/logout}" method="post" class="d-inline">
+        <button type="submit"
+                class="btn btn-outline-light btn-sm">
+          Log Out
+        </button>
+      </form>
+    </div>
+  </div>
+</nav>
+
+<!-- ==================== STUDENT NAVBAR ==================== -->
+<nav th:fragment="navbar-student"
+     class="navbar navbar-expand-lg"
+     style="background-color: #003366;">
+
+  <div class="container-fluid px-4">
+    <!-- Brand -->
+    <a class="navbar-brand fw-bold text-white" th:href="@{/student/home}">
+      UASAMS <span class="fw-light opacity-75">| Student Portal</span>
+    </a>
+
+    <!-- Toggler for mobile -->
+    <button class="navbar-toggler border-light" type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#studentNavbar">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="studentNavbar">
+      <!-- Nav Links -->
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link text-white"
+             style="transition: color 0.2s;"
+             onmouseover="this.style.color='#CC0033'"
+             onmouseout="this.style.color='white'"
+             th:href="@{/student/scholarships}">
+            Browse Scholarships
+          </a>
+        </li>
+      </ul>
+
+      <!-- Logout -->
+      <form th:action="@{/logout}" method="post" class="d-inline">
+        <button type="submit"
+                class="btn btn-sm"
+                style="background-color: #CC0033; color: white;
+                       border: none;">
+          Logout
+        </button>
+      </form>
+    </div>
+  </div>
+</nav>
+
+<!-- ==================== FACULTY NAVBAR ==================== -->
+<nav th:fragment="navbar-faculty"
+     class="navbar navbar-expand-lg"
+     style="background-color: #003366;">
+
+  <div class="container-fluid px-4">
+    <!-- Brand -->
+    <a class="navbar-brand fw-bold text-white" th:href="@{/faculty/home}">
+      UASAMS <span class="fw-light opacity-75">| Faculty Portal</span>
+    </a>
+
+    <!-- Toggler for mobile -->
+    <button class="navbar-toggler border-light" type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#facultyNavbar">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="facultyNavbar">
+      <!-- Nav Links -->
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+        <li class="nav-item">
+          <a class="nav-link text-white"
+             style="transition: color 0.2s;"
+             onmouseover="this.style.color='#CC0033'"
+             onmouseout="this.style.color='white'"
+             th:href="@{/faculty/scholarships}">
+            Manage Scholarships
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link text-white"
+             style="transition: color 0.2s;"
+             onmouseover="this.style.color='#CC0033'"
+             onmouseout="this.style.color='white'"
+             th:href="@{/reviewer}">
+            Review Applications
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link text-white disabled opacity-50"
+             href="#"
+             title="Coming soon">
+            Award Applicants
+          </a>
+        </li>
+
+      </ul>
+
+      <!-- Logout -->
+      <form th:action="@{/logout}" method="post" class="d-inline">
+        <button type="submit"
+                class="btn btn-warning btn-sm fw-semibold">
+          Logout
+        </button>
+      </form>
+    </div>
+  </div>
+</nav>
+
+<!-- ==================== REVIEWER NAVBAR ==================== -->
+<nav th:fragment="navbar-reviewer"
+     class="navbar navbar-expand-lg"
+     style="background-color: #003366;">
+
+  <div class="container-fluid px-4">
+    <!-- Brand -->
+    <a class="navbar-brand fw-bold text-white" th:href="@{/faculty/home}">
+      UASAMS <span class="fw-light opacity-75">| Reviewer Portal</span>
+    </a>
+
+    <!-- Toggler for mobile -->
+    <button class="navbar-toggler border-light" type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#reviewerNavbar">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="reviewerNavbar">
+      <!-- Nav Links -->
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link text-white"
+             style="transition: color 0.2s;"
+             onmouseover="this.style.color='#CC0033'"
+             onmouseout="this.style.color='white'"
+             th:href="@{/reviewer}">
+            Review Queue
+          </a>
+        </li>
+      </ul>
+
+      <!-- Logout -->
+      <form th:action="@{/logout}" method="post" class="d-inline">
+        <button type="submit"
+                class="btn btn-sm"
+                style="background-color: #CC0033; color: white;
+                       border: none;">
+          Logout
+        </button>
+      </form>
+    </div>
+  </div>
+</nav>
+
+</body>
+</html>

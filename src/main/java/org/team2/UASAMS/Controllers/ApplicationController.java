@@ -31,8 +31,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * @see ApplicationService
  */
 @Controller
-@RequestMapping("/applications")
-@PreAuthorize("hasRole('STUDENT')")
+@RequestMapping("student/applications")
 public class ApplicationController {
 
     private final ApplicationService applicationService;
@@ -62,10 +61,10 @@ public class ApplicationController {
             RedirectAttributes redirectAttributes) {
         try {
             Application application = applicationService.startOrResumeApplication(scholarshipId, currentUser);
-            return "redirect:/applications/" + application.getId();
+            return "redirect:/student/applications/" + application.getId();
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
-            return "redirect:/scholarships";
+            return "redirect:/student/scholarships";
         }
     }
 
@@ -119,7 +118,7 @@ public class ApplicationController {
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
-        return "redirect:/applications/" + id;
+        return "redirect:/student/applications/" + id;
     }
 
     /**
@@ -147,7 +146,7 @@ public class ApplicationController {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
 
-        return "redirect:/applications/" + id;
+        return "redirect:/student/applications/" + id;
     }
 
     /**
@@ -170,7 +169,7 @@ public class ApplicationController {
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
-        return "redirect:/scholarships";
+        return "redirect:/student/scholarships";
     }
 
     private Map<String, MultipartFile> extractFiles(HttpServletRequest request) {

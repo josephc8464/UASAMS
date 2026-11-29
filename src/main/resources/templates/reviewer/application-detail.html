@@ -1,213 +1,497 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="'Review Application #' + ${app.applicationId}">Review Application</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UASAMS - Review Application</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        rel="stylesheet"/>
+  <style>
+    body { background-color: #F4F4F4; }
+    .btn-ua-primary {
+      background-color: #003366; border-color: #003366; color: #FFFFFF;
+    }
+    .btn-ua-primary:hover {
+      background-color: #002244; border-color: #002244; color: #FFFFFF;
+    }
+    .ua-card { border-top: 4px solid #003366; border-radius: 0.5rem; }
+    .ua-card-red { border-top: 4px solid #CC0033; border-radius: 0.5rem; }
+    .form-control:focus {
+      border-color: #003366;
+      box-shadow: 0 0 0 0.2rem rgba(0, 51, 102, 0.2);
+    }
+    .section-label {
+      font-size: 0.75rem; text-transform: uppercase;
+      letter-spacing: 0.05rem; color: #003366; font-weight: 700;
+      border-bottom: 2px solid #e9ecef;
+      padding-bottom: 0.4rem; margin-bottom: 1rem;
+    }
+    .info-label {
+      font-size: 0.75rem; text-transform: uppercase;
+      letter-spacing: 0.05rem; color: #6c757d; font-weight: 600;
+    }
+    .info-value { font-size: 0.95rem; color: #212529; font-weight: 500; }
+    .response-card {
+      border-left: 4px solid #003366;
+      border-radius: 0 0.375rem 0.375rem 0;
+      background-color: #fff;
+    }
+    .review-card-existing {
+      border-left: 4px solid #CC0033;
+      border-radius: 0 0.375rem 0.375rem 0;
+      background-color: #fff;
+    }
+    .score-display {
+      font-size: 2rem; font-weight: 700; color: #003366;
+    }
+  </style>
 </head>
-<body class="bg-light">
+<body>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
-    <div class="container">
-        <a class="navbar-brand fw-bold" th:href="@{/reviewer}">UASAMS | Reviewer Portal</a>
-        <div class="d-flex align-items-center gap-2">
-            <a class="btn btn-outline-light btn-sm" th:href="@{/reviewer}">&larr; Review Queue</a>
-            <form th:action="@{/logout}" method="post" class="m-0">
-                <button type="submit" class="btn btn-light btn-sm">Logout</button>
-            </form>
+  <div th:replace="~{fragments/navbar :: navbar-reviewer}"></div>
+
+  <div class="container mt-4 mb-5">
+
+    <div th:replace="~{fragments/flash-messages :: flashMessages}"></div>
+
+    <a th:href="@{/reviewer}"
+       class="text-decoration-none small mb-3 d-inline-block"
+       style="color: #003366;">
+      <i class="bi bi-arrow-left me-1"></i>Back to Review Queue
+    </a>
+
+    <!--
+         ReviewerController populates model.addAttribute("app", detail)
+         where detail is a ReviewerApplicationDetailView record [4][35]
+
+         ReviewerApplicationDetailView fields [35]:
+         applicationId, scholarshipId, scholarshipName, scholarshipDescription,
+         awardAmount, deadline, submissionDate,
+         applicantName (combined full name string),
+         studentIdNum, applicantMajor, applicantGpa,
+         questions (List<ScholarshipQuestion>),
+         answersByQuestionId (Map<Long, String>),
+         documents (List<DocumentSummary>),
+         reviews (List<ReviewSummary>),
+         averageRating (double), myRating (Integer), myComments (String)
+    -->
+
+    <!-- Page Title Row -->
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+      <div>
+        <h2 class="fw-bold mb-0" style="color: #003366;"
+            th:text="${app.scholarshipName()}">
+          Scholarship Name
+        </h2>
+        <span class="text-muted small"
+              th:text="'Application ID: #' + ${app.applicationId()}">
+          Application ID: #1
+        </span>
+      </div>
+
+      <span class="badge fs-6" style="background-color: #003366;">
+        SUBMITTED
+      </span>
+
+      <!-- Average Score Badge -->
+      <div class="ms-auto">
+        <div class="card shadow-sm text-center px-4 py-2"
+             style="border-top: 4px solid #003366; border-radius: 0.5rem;">
+          <div class="text-muted small mb-0">Avg. Committee Score</div>
+          <!--
+               averageRating — double from ReviewerApplicationDetailView [35]
+               reviews — List<ReviewSummary> [35]
+          -->
+          <div class="score-display"
+               th:text="${app.averageRating() > 0}
+                         ? ${#numbers.formatDecimal(app.averageRating(), 1, 1)} + ' / 10'
+                         : '— / 10'">
+            — / 10
+          </div>
+          <div class="text-muted small"
+               th:text="${#lists.size(app.reviews())} + ' review(s)'">
+            0 review(s)
+          </div>
         </div>
-    </div>
-</nav>
-
-<div class="container pb-5">
-    <!-- Flash Alerts -->
-    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
-        <span th:text="${successMessage}">Success</span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
-        <span th:text="${errorMessage}">Error</span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-
-    <!-- Scholarship & Applicant Header -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
-                <div>
-                    <div class="d-flex align-items-center gap-2 mb-1">
-                        <h2 class="mb-0" th:text="${app.scholarshipName}">Scholarship Name</h2>
-                        <span class="badge bg-success">SUBMITTED</span>
-                    </div>
-                    <p class="text-muted mb-2" th:text="${app.scholarshipDescription}">Description</p>
-                    <div class="small text-secondary">
-                        <strong>Award:</strong>
-                        <span th:text="${'$' + #numbers.formatDecimal(app.awardAmount, 1, 'COMMA', 2, 'POINT')}">$1,000.00</span>
-                        <span class="mx-2">&bull;</span>
-                        <strong>Submitted:</strong>
-                        <span th:text="${app.submissionDate != null ? #temporals.format(app.submissionDate, 'MMM dd, yyyy HH:mm') : 'N/A'}">Nov 28, 2026</span>
-                    </div>
-                </div>
-                <div class="text-md-end">
-                    <div class="small text-muted">Average Committee Score</div>
-                    <div class="fs-4 fw-bold text-primary">
-                        <span th:text="${#lists.isEmpty(app.reviews) ? 'N/A' : #numbers.formatDecimal(app.averageRating, 1, 1) + ' / 10'}">8.5 / 10</span>
-                    </div>
-                    <div class="small text-muted" th:text="${#lists.size(app.reviews) + ' review(s)'}">0 review(s)</div>
-                </div>
-            </div>
-
-            <hr>
-
-            <!-- Applicant Academic Summary -->
-            <div class="row g-3 small">
-                <div class="col-md-3">
-                    <span class="text-muted d-block">Applicant</span>
-                    <strong th:text="${app.applicantName}">Jane Doe</strong>
-                </div>
-                <div class="col-md-3">
-                    <span class="text-muted d-block">Student ID</span>
-                    <strong th:text="${app.studentIdNum}">12345678</strong>
-                </div>
-                <div class="col-md-3">
-                    <span class="text-muted d-block">Major</span>
-                    <strong th:text="${app.applicantMajor}">SOFTWARE ENGINEERING</strong>
-                </div>
-                <div class="col-md-3">
-                    <span class="text-muted d-block">Cumulative GPA</span>
-                    <strong th:text="${#numbers.formatDecimal(app.applicantGpa, 1, 2)}">3.85</strong>
-                </div>
-            </div>
-        </div>
+      </div>
     </div>
 
     <div class="row g-4">
-        <!-- Left Column: Applicant Responses & Documents -->
-        <div class="col-lg-7">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-semibold">Applicant Responses</h5>
-                </div>
-                <div class="card-body">
-                    <div th:if="${#lists.isEmpty(app.questions)}" class="text-muted">
-                        No custom questions were required for this scholarship.
-                    </div>
 
-                    <div th:each="q, iterStat : ${app.questions}" class="mb-4 pb-3 border-bottom">
-                        <div class="fw-semibold mb-1">
-                            <span th:text="${iterStat.count + '. ' + q.questionText}">1. Question</span>
-                            <span class="badge bg-light text-secondary border ms-2 fw-normal"
-                                  th:text="${q.inputType.name()}">TEXT</span>
-                        </div>
-                        <div class="p-2 bg-light rounded border text-dark" style="white-space: pre-wrap;"
-                             th:text="${app.answersByQuestionId[q.id] != null ? app.answersByQuestionId[q.id] : 'No response provided.'}">
-                            Answer text
-                        </div>
-                    </div>
+      <!-- LEFT COLUMN: Applicant Info + Responses + Documents -->
+      <div class="col-lg-7">
 
-                    <!-- Attached Documents -->
-                    <div th:if="${!#lists.isEmpty(app.documents)}" class="mt-3">
-                        <h6 class="fw-semibold">Attached Documents</h6>
-                        <ul class="list-group">
-                            <li th:each="doc : ${app.documents}"
-                                class="list-group-item d-flex justify-content-between align-items-center">
-                                <span th:text="${doc.fileName}">transcript.pdf</span>
-                                <span class="small text-muted"
-                                      th:text="${doc.uploadTime != null ? #temporals.format(doc.uploadTime, 'MMM dd, yyyy HH:mm') : ''}">
-                                    Uploaded
-                                </span>
-                            </li>
-                        </ul>
-                    </div>
+        <!-- Applicant Info Card -->
+        <div class="card shadow-sm ua-card mb-4">
+          <div class="card-header py-3"
+               style="background-color: #003366; color: white; border-radius: 0;">
+            <h5 class="mb-0 fw-semibold">
+              <i class="bi bi-person-lines-fill me-2"></i>Applicant Information
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+
+              <div class="col-sm-6">
+                <div class="info-label">Full Name</div>
+                <!--
+                     applicantName — combined string from service [35]
+                     e.g. "Jane Doe"
+                -->
+                <div class="info-value" th:text="${app.applicantName()}">
+                  Jane Doe
                 </div>
+              </div>
+
+              <div class="col-sm-6">
+                <div class="info-label">Student ID</div>
+                <!--
+                     studentIdNum — int from ReviewerApplicationDetailView [35]
+                -->
+                <div class="info-value" th:text="${app.studentIdNum()}">
+                  12345678
+                </div>
+              </div>
+
+              <div class="col-sm-6">
+                <div class="info-label">Major</div>
+                <!--
+                     applicantMajor — String from ReviewerApplicationDetailView [35]
+                -->
+                <div class="info-value" th:text="${app.applicantMajor()}">
+                  SOFTWARE ENGINEERING
+                </div>
+              </div>
+
+              <div class="col-sm-6">
+                <div class="info-label">Cumulative GPA</div>
+                <!--
+                     applicantGpa — float from ReviewerApplicationDetailView [35]
+                -->
+                <div class="info-value"
+                     th:text="${#numbers.formatDecimal(app.applicantGpa(), 1, 2)}">
+                  3.85
+                </div>
+              </div>
+
+              <div class="col-sm-6" th:if="${app.submissionDate() != null}">
+                <div class="info-label">Submitted On</div>
+                <!--
+                     submissionDate — LocalDateTime from ReviewerApplicationDetailView [35]
+                     NOT submittedAt
+                -->
+                <div class="info-value"
+                     th:text="${#temporals.format(app.submissionDate(),
+                               'MMM dd, yyyy')}">
+                  Nov 28, 2026
+                </div>
+              </div>
+
             </div>
+          </div>
         </div>
 
-        <!-- Right Column: Submit Review Form & Committee Reviews -->
-        <div class="col-lg-5">
-            <!-- Submit / Edit Review Card -->
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-semibold"
-                        th:text="${app.myRating != null ? 'Update Your Evaluation' : 'Submit Evaluation'}">
-                        Submit Evaluation
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <form th:action="@{/reviewer/applications/{id}/review(id=${app.applicationId})}" method="post">
-                        <div class="mb-3">
-                            <label for="rating" class="form-label fw-semibold">Score (1 - 10) <span class="text-danger">*</span></label>
-                            <input type="number"
-                                   id="rating"
-                                   name="rating"
-                                   min="1"
-                                   max="10"
-                                   required
-                                   class="form-control"
-                                   th:value="${app.myRating}"
-                                   placeholder="Enter a score from 1 to 10">
-                            <div class="form-text">1 = Needs Improvement, 10 = Exceptional Candidate</div>
-                        </div>
+        <!-- Application Responses Card -->
+        <div class="card shadow-sm ua-card mb-4">
+          <div class="card-header py-3"
+               style="background-color: #003366; color: white; border-radius: 0;">
+            <h5 class="mb-0 fw-semibold">
+              <i class="bi bi-chat-left-text me-2"></i>Applicant Responses
+            </h5>
+          </div>
+          <div class="card-body p-4">
 
-                        <div class="mb-3">
-                            <label for="comments" class="form-label fw-semibold">Reviewer Feedback &amp; Notes</label>
-                            <textarea id="comments"
-                                      name="comments"
-                                      rows="5"
-                                      class="form-control"
-                                      th:text="${app.myComments}"
-                                      placeholder="Summarize the applicant's strengths, eligibility fit, and essay quality..."></textarea>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100"
-                                th:text="${app.myRating != null ? 'Update Review' : 'Submit Review'}">
-                            Submit Review
-                        </button>
-                    </form>
-                </div>
+            <!-- No questions case -->
+            <!--
+                 app.questions() — List<ScholarshipQuestion> [35]
+            -->
+            <div th:if="${#lists.isEmpty(app.questions())}"
+                 class="text-muted small text-center py-3">
+              <i class="bi bi-patch-check fs-3 d-block mb-2 opacity-50"></i>
+              No custom questions were required for this scholarship.
             </div>
 
-            <!-- Existing Committee Reviews -->
-            <div class="card shadow-sm">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-semibold">Committee Evaluations</h5>
-                </div>
-                <div class="card-body">
-                    <div th:if="${#lists.isEmpty(app.reviews)}" class="text-muted small">
-                        No reviews have been submitted for this application yet.
-                    </div>
+            <!-- Response Items -->
+            <div class="d-flex flex-column gap-3"
+                 th:unless="${#lists.isEmpty(app.questions())}">
 
-                    <div th:each="rev : ${app.reviews}" class="border rounded p-3 mb-3 bg-white">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <div>
-                                <strong th:text="${rev.reviewerName}">Reviewer Name</strong>
-                                <span th:if="${rev.ownedByCurrentReviewer}" class="badge bg-info text-dark ms-1">You</span>
-                            </div>
-                            <span class="badge bg-primary fs-6" th:text="${rev.rating + ' / 10'}">9 / 10</span>
-                        </div>
-                        <div class="small text-muted mb-2"
-                             th:text="${rev.reviewDateTime != null ? #temporals.format(rev.reviewDateTime, 'MMM dd, yyyy HH:mm') : ''}">
-                            Nov 28, 2026
-                        </div>
-                        <p class="mb-2 small" style="white-space: pre-wrap;"
-                           th:text="${!#strings.isEmpty(rev.comments) ? rev.comments : 'No written comments provided.'}">
-                            Comments
-                        </p>
-                        <form th:if="${rev.ownedByCurrentReviewer}"
-                              th:action="@{/reviewer/applications/{appId}/reviews/{revId}/delete(appId=${app.applicationId}, revId=${rev.id})}"
-                              method="post"
-                              class="m-0 text-end"
-                              onsubmit="return confirm('Delete your review?');">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                        </form>
-                    </div>
+              <div th:each="question, qStat : ${app.questions()}"
+                   class="response-card p-3 shadow-sm">
+
+                <!-- Question Prompt -->
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div class="small fw-semibold" style="color: #003366;">
+                    <span th:text="${qStat.index + 1} + '. '">1. </span>
+                    <!--
+                         ScholarshipQuestion.questionText [26]
+                         NOT question.prompt
+                    -->
+                    <span th:text="${question.questionText}">Question text</span>
+                  </div>
+                  <span class="badge ms-2 flex-shrink-0"
+                        style="background-color: #e8eef5; color: #003366;
+                               font-size: 0.7rem;"
+                        th:text="${question.inputType}">
+                    TEXT
+                  </span>
                 </div>
+
+                <!-- Answer -->
+                <!--
+                     app.answersByQuestionId() — Map<Long, String> [35]
+                     keyed by question.id
+                     answerValue stored as String per ApplicationAnswer.answerValue [21]
+                -->
+                <div class="text-muted small"
+                     th:text="${app.answersByQuestionId() != null
+                               and app.answersByQuestionId()[question.id] != null
+                               ? app.answersByQuestionId()[question.id]
+                               : '(No answer provided)'}">
+                  Answer text
+                </div>
+
+              </div>
             </div>
+
+          </div>
         </div>
+
+        <!-- Attached Documents Card -->
+        <!--
+             app.documents() — List<DocumentSummary> [35]
+             DocumentSummary fields: id, fileName, documentType, uploadTime
+        -->
+        <div class="card shadow-sm ua-card"
+             th:if="${not #lists.isEmpty(app.documents())}">
+          <div class="card-header py-3"
+               style="background-color: #003366; color: white; border-radius: 0;">
+            <h5 class="mb-0 fw-semibold">
+              <i class="bi bi-paperclip me-2"></i>Attached Documents
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="d-flex flex-column gap-2">
+              <div th:each="doc : ${app.documents()}"
+                   class="d-flex align-items-center justify-content-between
+                          p-2 rounded"
+                   style="background-color: #f8f9fa; border: 1px solid #dee2e6;">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-file-earmark-text"
+                     style="color: #003366; font-size: 1.1rem;"></i>
+                  <!--
+                       DocumentSummary.fileName() [35]
+                  -->
+                  <span class="small fw-semibold" th:text="${doc.fileName()}">
+                    transcript.pdf
+                  </span>
+                </div>
+                <!--
+                     DocumentSummary.documentType() [35]
+                -->
+                <span class="badge"
+                      style="background-color: #e8eef5; color: #003366;
+                             font-size: 0.7rem;"
+                      th:text="${doc.documentType()}">
+                  TRANSCRIPT
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Submit Review + Existing Reviews -->
+      <div class="col-lg-5">
+
+        <!-- Submit / Update Review Card -->
+        <div class="card shadow-sm ua-card-red mb-4">
+          <div class="card-header py-3"
+               style="background-color: #CC0033; color: white; border-radius: 0;">
+            <h5 class="mb-0 fw-semibold">
+              <i class="bi bi-pencil-square me-2"></i>Submit Evaluation
+            </h5>
+          </div>
+          <div class="card-body p-4">
+
+            <!--
+                 ReviewerController POST /reviewer/applications/{id}/review
+                 accepts: rating (int 1-10), comments (optional String) [4]
+            -->
+            <form th:action="@{/reviewer/applications/{id}/review
+                             (id=${app.applicationId()})}"
+                  method="post">
+
+              <!-- Rating -->
+              <div class="mb-4">
+                <label for="rating" class="form-label fw-semibold small">
+                  Score (1 – 10) <span class="text-danger">*</span>
+                </label>
+                <!--
+                     myRating — Integer (nullable) from ReviewerApplicationDetailView [35]
+                     pre-fills if reviewer has already submitted
+                -->
+                <input type="number"
+                       class="form-control"
+                       id="rating"
+                       name="rating"
+                       min="1"
+                       max="10"
+                       th:value="${app.myRating()}"
+                       placeholder="Enter a score from 1 to 10"
+                       required/>
+                <div class="form-text small">
+                  1 = Needs Improvement &nbsp;&bull;&nbsp; 10 = Exceptional Candidate
+                </div>
+              </div>
+
+              <!-- Comments -->
+              <div class="mb-4">
+                <label for="comments" class="form-label fw-semibold small">
+                  Reviewer Feedback &amp; Notes
+                </label>
+                <!--
+                     myComments — String from ReviewerApplicationDetailView [35]
+                -->
+                <textarea class="form-control"
+                          id="comments"
+                          name="comments"
+                          rows="4"
+                          placeholder="Enter any comments or justification..."
+                          th:text="${app.myComments()}">
+                </textarea>
+              </div>
+
+              <!-- Submit -->
+              <div class="d-grid">
+                <button type="submit" class="btn fw-semibold py-2"
+                        style="background-color: #CC0033; color: white;
+                               border: none;">
+                  <i class="bi bi-send me-2"></i>
+                  <!--
+                       Show "Update Review" if myRating is not null,
+                       "Submit Review" otherwise [35]
+                  -->
+                  <span th:text="${app.myRating() != null}
+                                  ? 'Update Review' : 'Submit Review'">
+                    Submit Review
+                  </span>
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+
+        <!-- Committee Evaluations Card -->
+        <div class="card shadow-sm ua-card">
+          <div class="card-header py-3"
+               style="background-color: #003366; color: white; border-radius: 0;">
+            <div class="d-flex align-items-center justify-content-between">
+              <h5 class="mb-0 fw-semibold">
+                <i class="bi bi-people me-2"></i>Committee Evaluations
+              </h5>
+              <span class="badge bg-light text-dark"
+                    th:text="${#lists.size(app.reviews())} + ' review(s)'">
+                0 review(s)
+              </span>
+            </div>
+          </div>
+
+          <div class="card-body p-4">
+
+            <!-- No reviews yet -->
+            <div th:if="${#lists.isEmpty(app.reviews())}"
+                 class="text-center text-muted small py-3">
+              <i class="bi bi-chat-square-dots fs-3 d-block mb-2 opacity-50"></i>
+              No reviews have been submitted yet.
+            </div>
+
+            <!-- Review Items -->
+            <!--
+                 app.reviews() — List<ReviewSummary> [35]
+                 ReviewSummary fields:
+                   id              — Long
+                   reviewerName    — String
+                   ownedByCurrentReviewer — boolean (NOT isCurrentUser)
+                   rating          — int
+                   comments        — String
+                   reviewDateTime  — LocalDateTime (NOT reviewedAt)
+            -->
+            <div class="d-flex flex-column gap-3">
+              <div th:each="review : ${app.reviews()}"
+                   class="review-card-existing p-3 shadow-sm">
+
+                <!-- Reviewer Name + Score -->
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <!--
+                       ownedByCurrentReviewer — boolean field on ReviewSummary [35]
+                  -->
+                  <span class="fw-semibold small"
+                        th:text="${review.ownedByCurrentReviewer()}
+                                  ? 'You' : ${review.reviewerName()}">
+                    Reviewer Name
+                  </span>
+                  <span class="badge"
+                        style="background-color: #003366; font-size: 0.85rem;"
+                        th:text="${review.rating()} + ' / 10'">
+                    9 / 10
+                  </span>
+                </div>
+
+                <!-- Review Date -->
+                <!--
+                     reviewDateTime — LocalDateTime on ReviewSummary [35]
+                     NOT reviewedAt
+                -->
+                <div class="text-muted small mb-2"
+                     th:text="${#temporals.format(review.reviewDateTime(),
+                               'MMM dd, yyyy')}">
+                  Nov 28, 2026
+                </div>
+
+                <!-- Comments -->
+                <div class="small text-muted fst-italic"
+                     th:if="${review.comments() != null
+                              and not #strings.isEmpty(review.comments())}"
+                     th:text="${review.comments()}">
+                  Review comments
+                </div>
+
+                <!-- Delete Button (own review only) -->
+                <!--
+                     ReviewerController POST
+                     /reviewer/applications/{applicationId}/reviews/{reviewId}/delete [4]
+                -->
+                <form th:if="${review.ownedByCurrentReviewer()}"
+                      th:action="@{/reviewer/applications/{aid}/reviews/{rid}/delete
+                                 (aid=${app.applicationId()}, rid=${review.id()})}"
+                      method="post"
+                      class="mt-2">
+                  <button type="submit"
+                          class="btn btn-sm btn-outline-danger py-0 px-2">
+                    <i class="bi bi-trash3 me-1"></i>Delete My Review
+                  </button>
+                </form>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
     </div>
-</div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <p class="text-center text-muted small mt-5">
+      &copy; 2026 University of Arizona &mdash; UASAMS &mdash; All rights reserved.
+    </p>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
