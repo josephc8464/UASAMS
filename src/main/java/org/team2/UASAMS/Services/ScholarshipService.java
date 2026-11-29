@@ -84,6 +84,55 @@ public class ScholarshipService {
     }
 
     /**
+     * Filters open scholarships by optional keyword, major, and award range.
+     * Uses repository-level queries where possible for database efficiency.
+     *
+     * @param keyword    optional name search string
+     * @param major      optional Major enum filter
+     * @param minAward   optional minimum award amount
+     * @param maxAward   optional maximum award amount
+     * @return filtered list of open Scholarship entities
+     */
+    public List<Scholarship> filterOpenScholarships(
+            String keyword,
+            Major major,
+            Float minAward,
+            Float maxAward) {
+
+        // Start from database-level OPEN filter [31]
+        List<Scholarship> results = (keyword != null && !keyword.isBlank())
+                ? scholarshipRepository.findByNameContainingIgnoreCase(keyword.trim())
+                        .stream()
+                        .filter(s -> s.getStatus() == ScholarshipStatus.OPEN)
+                        .toList()
+                : scholarshipRepository.findByStatus(ScholarshipStatus.OPEN);
+
+        // Major filter — include scholarships open to all majors
+        // (empty eligibleMajors set) OR containing the selected major [13]
+        if (major != null) {
+            results = results.stream()
+                    .filter(s -> s.getEligibleMajors().isEmpty()
+                            || s.getEligibleMajors().contains(major))
+                    .toList();
+        }
+
+        // Award amount range filters [13]
+        if (minAward != null) {
+            results = results.stream()
+                    .filter(s -> s.getAwardAmount() >= minAward)
+                    .toList();
+        }
+
+        if (maxAward != null) {
+            results = results.stream()
+                    .filter(s -> s.getAwardAmount() <= maxAward)
+                    .toList();
+        }
+
+        return results;
+    }
+    
+    /**
      * Validates input constraints, normalizes fields, and persists a new {@link Scholarship} listing.
      *
      * @param name                     unique title of the scholarship (required, non-blank)
