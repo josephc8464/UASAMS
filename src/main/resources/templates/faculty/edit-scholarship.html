@@ -1,465 +1,230 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>UASAMS - Edit Scholarship</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"/>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-        rel="stylesheet"/>
-  <style>
-    body { background-color: #F4F4F4; }
-    .btn-ua-primary {
-      background-color: #003366; border-color: #003366; color: #FFFFFF;
-    }
-    .btn-ua-primary:hover {
-      background-color: #002244; border-color: #002244; color: #FFFFFF;
-    }
-    .ua-card { border-top: 4px solid #003366; border-radius: 0.5rem; }
-    .ua-card-red { border-top: 4px solid #CC0033; border-radius: 0.5rem; }
-    .form-control:focus, .form-select:focus {
-      border-color: #003366;
-      box-shadow: 0 0 0 0.2rem rgba(0, 51, 102, 0.2);
-    }
-    .section-label {
-      font-size: 0.75rem; text-transform: uppercase;
-      letter-spacing: 0.05rem; color: #003366; font-weight: 700;
-      border-bottom: 2px solid #e9ecef;
-      padding-bottom: 0.4rem; margin-bottom: 1rem;
-    }
-    .major-check-label { font-size: 0.85rem; }
-    .question-card {
-      border-left: 4px solid #003366;
-      border-radius: 0 0.375rem 0.375rem 0;
-      background-color: #fff;
-    }
-    .locked-banner {
-      background-color: #fff3cd;
-      border-left: 4px solid #ffc107;
-      border-radius: 0 0.375rem 0.375rem 0;
-    }
-    .badge-draft    { background-color: #6c757d; }
-    .badge-open     { background-color: #003366; }
-    .badge-closed   { background-color: #CC0033; }
-    .badge-archived { background-color: #343a40; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${'UASAMS - Edit ' + scholarship.name}">UASAMS - Edit Scholarship</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body>
+<body class="bg-light">
 
-  <div th:replace="~{fragments/navbar :: navbar-faculty}"></div>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/faculty/scholarships}">UASAMS | Faculty Portal</a>
+        <a class="btn btn-outline-light btn-sm" th:href="@{/faculty/scholarships}">&larr; All Scholarships</a>
+    </div>
+</nav>
 
-  <div class="container mt-4 mb-5">
+<div class="container mb-5" th:with="isDraft=${scholarship.status.name() == 'DRAFT'}">
+    <!-- Flash Feedback Alerts -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}">Success</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${errorMessage}">Error</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
 
-    <div th:replace="~{fragments/flash-messages :: flashMessages}"></div>
+    <!-- Header & Lifecycle Controls -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h3 class="mb-0" th:text="${scholarship.name}">Scholarship Name</h3>
+                    <span class="badge"
+                          th:classappend="${scholarship.status.name() == 'OPEN'} ? 'bg-success' :
+                                          (${isDraft} ? 'bg-warning text-dark' :
+                                          (${scholarship.status.name() == 'CLOSED'} ? 'bg-danger' : 'bg-dark'))"
+                          th:text="${scholarship.status.toString()}">DRAFT</span>
+                </div>
+                <small class="text-muted" th:text="${'Scholarship ID: #' + scholarship.id}">ID: #1</small>
+            </div>
 
-    <a th:href="@{/support/scholarships}"
-       class="text-decoration-none small mb-3 d-inline-block"
-       style="color: #003366;">
-      <i class="bi bi-arrow-left me-1"></i>All Scholarships
-    </a>
+            <!-- Lifecycle Action Forms -->
+            <div class="d-flex flex-wrap gap-2">
+                <form th:if="${isDraft}"
+                      th:action="@{/faculty/scholarships/{id}/publish(id=${scholarship.id})}"
+                      method="post">
+                    <button type="submit" class="btn btn-success">Publish Scholarship</button>
+                </form>
 
-    <!--
-         scholarship from ScholarshipManagementController.showEditScholarshipPage() [6]
-         Scholarship entity fields: name, description, awardAmount, deadline,
-         providerContact, disbursementInstructions, eligibleMajors, status [25]
-    -->
+                <form th:if="${scholarship.status.name() == 'OPEN'}"
+                      th:action="@{/faculty/scholarships/{id}/close(id=${scholarship.id})}"
+                      method="post">
+                    <button type="submit" class="btn btn-warning">Close Applications</button>
+                </form>
 
-    <!-- Page Title Row -->
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-      <div>
-        <h2 class="fw-bold mb-0" style="color: #003366;"
-            th:text="${scholarship.name}">Scholarship Name</h2>
-        <span class="text-muted small"
-              th:text="'ID: #' + ${scholarship.id}">ID: #1</span>
-      </div>
-
-      <!-- Status Badge -->
-      <!--
-           ScholarshipStatus enum values: OPEN, CLOSED, DRAFT, ARCHIVED [33]
-      -->
-      <span class="badge fs-6"
-            th:classappend="${scholarship.status.name() == 'DRAFT'    ? 'badge-draft'    :
-                              scholarship.status.name() == 'OPEN'     ? 'badge-open'     :
-                              scholarship.status.name() == 'CLOSED'   ? 'badge-closed'   :
-                                                                         'badge-archived'}"
-            th:text="${scholarship.status}">
-        DRAFT
-      </span>
-
-      <!-- Lifecycle Action Buttons -->
-      <div class="ms-auto d-flex flex-wrap gap-2">
-
-        <!-- Publish: DRAFT only [6] -->
-        <form th:if="${scholarship.status.name() == 'DRAFT'}"
-              th:action="@{/support/scholarships/{id}/publish(id=${scholarship.id})}"
-              method="post">
-          <button type="submit" class="btn btn-sm fw-semibold"
-                  style="background-color: #003366; color: white; border: none;">
-            <i class="bi bi-send me-1"></i>Publish Scholarship
-          </button>
-        </form>
-
-        <!-- Close: OPEN only [6] -->
-        <form th:if="${scholarship.status.name() == 'OPEN'}"
-              th:action="@{/support/scholarships/{id}/close(id=${scholarship.id})}"
-              method="post">
-          <button type="submit" class="btn btn-sm btn-warning fw-semibold">
-            <i class="bi bi-lock me-1"></i>Close Applications
-          </button>
-        </form>
-
-        <!-- Archive: CLOSED only [6] -->
-        <form th:if="${scholarship.status.name() == 'CLOSED'}"
-              th:action="@{/support/scholarships/{id}/archive(id=${scholarship.id})}"
-              method="post">
-          <button type="submit" class="btn btn-sm btn-secondary fw-semibold">
-            <i class="bi bi-archive me-1"></i>Archive Scholarship
-          </button>
-        </form>
-
-      </div>
+                <form th:if="${scholarship.status.name() == 'CLOSED'}"
+                      th:action="@{/faculty/scholarships/{id}/archive(id=${scholarship.id})}"
+                      method="post">
+                    <button type="submit" class="btn btn-dark"
+                            onclick="return confirm('Archive this scholarship? Archived scholarships are retired from active cycles.');">
+                        Archive Scholarship
+                    </button>
+                </form>
+            </div>
+        </div>
     </div>
 
     <div class="row g-4">
+        <!-- Left Column: Edit Scholarship Details -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Scholarship Details</h5>
+                    <span th:unless="${isDraft}" class="badge bg-secondary">Read-only (Not in Draft)</span>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/faculty/scholarships/{id}/update(id=${scholarship.id})}" method="post">
+                        <fieldset th:disabled="${!isDraft}">
+                            <div class="mb-3">
+                                <label for="name" class="form-label fw-semibold">Scholarship Name</label>
+                                <input type="text" class="form-control" id="name" name="name"
+                                       th:value="${scholarship.name}" required>
+                            </div>
 
-      <!-- LEFT: Scholarship Details Form -->
-      <div class="col-lg-7">
-        <div class="card shadow-sm ua-card">
-          <div class="card-header py-3"
-               style="background-color: #003366; color: white; border-radius: 0;">
-            <h5 class="mb-0 fw-semibold">
-              <i class="bi bi-pencil-square me-2"></i>Scholarship Details
-              <span th:if="${scholarship.status.name() != 'DRAFT'}"
-                    class="badge bg-warning text-dark ms-2 small">
-                Read-only
-              </span>
-            </h5>
-          </div>
+                            <div class="mb-3">
+                                <label for="description" class="form-label fw-semibold">Description &amp; Eligibility Criteria</label>
+                                <textarea class="form-control" id="description" name="description" rows="4"
+                                          th:text="${scholarship.description}"></textarea>
+                            </div>
 
-          <div class="card-body p-4">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="awardAmount" class="form-label fw-semibold">Award Amount ($)</label>
+                                    <input type="number" step="0.01" min="0" class="form-control" id="awardAmount"
+                                           name="awardAmount" th:value="${scholarship.awardAmount}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="deadline" class="form-label fw-semibold">Application Deadline</label>
+                                    <input type="datetime-local" class="form-control" id="deadline" name="deadline"
+                                           th:value="${scholarship.deadline != null ? #temporals.format(scholarship.deadline, 'yyyy-MM-dd''T''HH:mm') : ''}"
+                                           required>
+                                </div>
+                            </div>
 
-            <div th:if="${scholarship.status.name() != 'DRAFT'}"
-                 class="locked-banner p-3 mb-4 small">
-              <i class="bi bi-lock-fill me-1 text-warning"></i>
-              This scholarship is
-              <strong th:text="${scholarship.status}">OPEN</strong>.
-              Details can only be edited while in <strong>Draft</strong> status.
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-8">
+                                    <label for="providerContact" class="form-label fw-semibold">Provider Contact</label>
+                                    <input type="text" class="form-control" id="providerContact" name="providerContact"
+                                           th:value="${scholarship.providerContact}">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Eligible Majors</label>
+                                <div class="border rounded p-3 bg-white" style="max-height: 220px; overflow-y: auto;">
+                                    <div class="row">
+                                        <div class="col-md-6" th:each="m : ${majors}">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox"
+                                                       name="eligibleMajors"
+                                                       th:id="${'edit_major_' + m.name()}"
+                                                       th:value="${m.name()}"
+                                                       th:checked="${scholarship.eligibleMajors != null and #sets.contains(scholarship.eligibleMajors, m)}">
+                                                <label class="form-check-label small"
+                                                       th:for="${'edit_major_' + m.name()}"
+                                                       th:text="${m.toString()}">Major Name</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="disbursementInstructions" class="form-label fw-semibold">Disbursement Instructions</label>
+                                <textarea class="form-control" id="disbursementInstructions" name="disbursementInstructions" rows="3"
+                                          th:text="${scholarship.disbursementInstructions}"></textarea>
+                            </div>
+
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary" th:disabled="${!isDraft}">Save Changes</button>
+                            </div>
+                        </fieldset>
+                    </form>
+                </div>
             </div>
-
-            <!--
-                 POST /support/scholarships/{id}/update
-                 accepts: name, description, awardAmount, deadline, status,
-                          providerContact, eligibleMajors, disbursementInstructions [6]
-            -->
-            <form th:action="@{/support/scholarships/{id}/update(id=${scholarship.id})}"
-                  method="post">
-
-              <p class="section-label">Basic Information</p>
-
-              <!-- Name -->
-              <div class="mb-3">
-                <label for="name" class="form-label fw-semibold small">
-                  Scholarship Name <span class="text-danger">*</span>
-                </label>
-                <input type="text" class="form-control" id="name" name="name"
-                       th:value="${scholarship.name}"
-                       th:readonly="${scholarship.status.name() != 'DRAFT'}"
-                       required/>
-              </div>
-
-              <!-- Description -->
-              <div class="mb-3">
-                <label for="description" class="form-label fw-semibold small">
-                  Description &amp; Eligibility Criteria
-                </label>
-                <textarea class="form-control" id="description" name="description"
-                          rows="4"
-                          th:readonly="${scholarship.status.name() != 'DRAFT'}"
-                          th:text="${scholarship.description}">
-                </textarea>
-              </div>
-
-              <p class="section-label mt-4">Award &amp; Timeline</p>
-
-              <div class="row g-3 mb-3">
-                <div class="col-md-5">
-                  <label for="awardAmount" class="form-label fw-semibold small">
-                    Award Amount ($)
-                  </label>
-                  <div class="input-group">
-                    <span class="input-group-text">$</span>
-                    <!--
-                         awardAmount — float on Scholarship [25]
-                    -->
-                    <input type="number" class="form-control"
-                           id="awardAmount" name="awardAmount"
-                           step="0.01" min="0"
-                           th:value="${scholarship.awardAmount}"
-                           th:readonly="${scholarship.status.name() != 'DRAFT'}"/>
-                  </div>
-                </div>
-                <div class="col-md-7">
-                  <label for="deadline" class="form-label fw-semibold small">
-                    Application Deadline
-                  </label>
-                  <!--
-                       deadline — LocalDateTime on Scholarship [25]
-                       formatted for datetime-local input
-                  -->
-                  <input type="datetime-local" class="form-control"
-                         id="deadline" name="deadline"
-                         th:value="${#temporals.format(scholarship.deadline,
-                                    'yyyy-MM-dd''T''HH:mm')}"
-                         th:readonly="${scholarship.status.name() != 'DRAFT'}"/>
-                </div>
-              </div>
-
-              <p class="section-label mt-4">Provider Information</p>
-
-              <div class="mb-3">
-                <label for="providerContact" class="form-label fw-semibold small">
-                  Provider / Coordinator Contact
-                </label>
-                <div class="input-group">
-                  <span class="input-group-text">
-                    <i class="bi bi-envelope"></i>
-                  </span>
-                  <input type="text" class="form-control"
-                         id="providerContact" name="providerContact"
-                         th:value="${scholarship.providerContact}"
-                         th:readonly="${scholarship.status.name() != 'DRAFT'}"/>
-                </div>
-              </div>
-
-              <div class="mb-3">
-                <label for="disbursementInstructions"
-                       class="form-label fw-semibold small">
-                  Disbursement Instructions
-                </label>
-                <textarea class="form-control"
-                          id="disbursementInstructions"
-                          name="disbursementInstructions"
-                          rows="3"
-                          th:readonly="${scholarship.status.name() != 'DRAFT'}"
-                          th:text="${scholarship.disbursementInstructions}">
-                </textarea>
-              </div>
-
-              <p class="section-label mt-4">Eligible Majors</p>
-
-              <div class="row g-2 mb-4">
-                <!--
-                     majors from model.addAttribute("majors", Major.values()) [6]
-                     eligibleMajors is Set<Major> on Scholarship [25]
-                -->
-                <div class="col-sm-6 col-md-4" th:each="major : ${majors}">
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox"
-                           name="eligibleMajors"
-                           th:id="${'edit-major-' + major}"
-                           th:value="${major}"
-                           th:checked="${#sets.contains(
-                                        scholarship.eligibleMajors, major)}"
-                           th:disabled="${scholarship.status.name() != 'DRAFT'}"/>
-                    <label class="form-check-label major-check-label"
-                           th:for="${'edit-major-' + major}"
-                           th:text="${major}">
-                      Major Name
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <div class="d-grid">
-                <button type="submit" class="btn btn-ua-primary fw-semibold"
-                        th:disabled="${scholarship.status.name() != 'DRAFT'}">
-                  <i class="bi bi-floppy me-2"></i>Save Changes
-                </button>
-              </div>
-
-            </form>
-          </div>
         </div>
-      </div>
 
-      <!-- RIGHT: Questions Panel -->
-      <div class="col-lg-5">
-        <div class="card shadow-sm ua-card-red">
-          <div class="card-header py-3"
-               style="background-color: #CC0033; color: white; border-radius: 0;">
-            <div class="d-flex align-items-center justify-content-between">
-              <h5 class="mb-0 fw-semibold">
-                <i class="bi bi-patch-question me-2"></i>Application Questions
-              </h5>
-              <!--
-                   questions from model.addAttribute("questions",
-                   scholarshipQuestionService.getQuestions(...)) [6]
-              -->
-              <span class="badge bg-light text-dark"
-                    th:text="${#lists.size(questions)} + ' configured'">
-                0 configured
-              </span>
-            </div>
-          </div>
-
-          <div class="card-body p-4">
-
-            <div th:if="${scholarship.status.name() != 'DRAFT'}"
-                 class="locked-banner p-3 mb-4 small">
-              <i class="bi bi-lock-fill me-1 text-warning"></i>
-              Questions are locked. Scholarship must be in
-              <strong>Draft</strong> status to edit questions.
-            </div>
-
-            <!-- Add Question Form (DRAFT only) -->
-            <div th:if="${scholarship.status.name() == 'DRAFT'}">
-              <p class="section-label">Add Application Question</p>
-
-              <!--
-                   POST /support/scholarships/{id}/questions/add
-                   accepts: prompt, inputType, required [6]
-              -->
-              <form th:action="@{/support/scholarships/{id}/questions/add
-                               (id=${scholarship.id})}"
-                    method="post" class="mb-4">
-
-                <div class="mb-3">
-                  <label for="prompt" class="form-label fw-semibold small">
-                    Question Prompt <span class="text-danger">*</span>
-                  </label>
-                  <textarea class="form-control" id="prompt" name="prompt"
-                            rows="2"
-                            placeholder="e.g. Describe your academic goals..."
-                            required>
-                  </textarea>
+        <!-- Right Column: Custom Application Questions -->
+        <div class="col-lg-5">
+            <!-- Add Question Form -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Add Application Question</h5>
+                    <span th:unless="${isDraft}" class="badge bg-secondary">Locked</span>
                 </div>
+                <div class="card-body">
+                    <form th:action="@{/faculty/scholarships/{id}/questions/add(id=${scholarship.id})}" method="post">
+                        <fieldset th:disabled="${!isDraft}">
+                            <div class="mb-3">
+                                <label for="prompt" class="form-label fw-semibold">Question Prompt <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="prompt" name="prompt" rows="2" required
+                                          placeholder="e.g., Describe your senior capstone project or engineering research experience."></textarea>
+                            </div>
 
-                <div class="row g-2 mb-3">
-                  <div class="col-7">
-                    <label for="inputType" class="form-label fw-semibold small">
-                      Response Input Type
-                    </label>
-                    <!--
-                         inputTypes from ScholarshipQuestionInputType.values() [32]
-                    -->
-                    <select class="form-select" id="inputType" name="inputType">
-                      <option th:each="type : ${inputTypes}"
-                              th:value="${type}"
-                              th:text="${type}">
-                        TEXT
-                      </option>
-                    </select>
-                  </div>
-                  <div class="col-5 d-flex align-items-end pb-1">
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox"
-                             id="required" name="required" value="true"/>
-                      <label class="form-check-label small fw-semibold"
-                             for="required">Required</label>
+                            <div class="row g-3 align-items-center mb-3">
+                                <div class="col-sm-7">
+                                    <label for="inputType" class="form-label fw-semibold">Response Input Type</label>
+                                    <select class="form-select" id="inputType" name="inputType">
+                                        <option th:each="type : ${inputTypes}"
+                                                th:value="${type.name()}"
+                                                th:text="${type.toString()}">Text</option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-5 pt-sm-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="required" name="required" value="true">
+                                        <label class="form-check-label fw-semibold" for="required">Required</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-outline-primary w-100" th:disabled="${!isDraft}">+ Add Question</button>
+                        </fieldset>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Existing Questions List -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Configured Questions</h5>
+                    <span class="badge bg-secondary" th:text="${#lists.size(questions)}">0</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    <div th:if="${#lists.isEmpty(questions)}" class="list-group-item text-muted text-center py-4">
+                        No custom questions added yet.
                     </div>
-                  </div>
+                    <div th:each="q, iterStat : ${questions}"
+                         class="list-group-item d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold">
+                                <span th:text="${iterStat.count + '. '}">1. </span>
+                                <span th:text="${q.questionText}">Question text</span>
+                            </div>
+                            <div class="mt-1">
+                                <span class="badge bg-info text-dark" th:text="${q.inputType.toString()}">Text</span>
+                                <span th:if="${q.required}" class="badge bg-danger ms-1">Required</span>
+                                <span th:unless="${q.required}" class="badge bg-light text-dark border ms-1">Optional</span>
+                            </div>
+                        </div>
+                        <form th:action="@{/faculty/scholarships/{sId}/questions/{qId}/delete(sId=${scholarship.id}, qId=${q.id})}"
+                              method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    th:disabled="${!isDraft}"
+                                    onclick="return confirm('Delete this question?');">
+                                Remove
+                            </button>
+                        </form>
+                    </div>
                 </div>
-
-                <div class="d-grid">
-                  <button type="submit" class="btn btn-sm fw-semibold"
-                          style="background-color: #CC0033; color: white;
-                                 border: none;">
-                    <i class="bi bi-plus-lg me-1"></i>Add Question
-                  </button>
-                </div>
-
-              </form>
             </div>
-
-            <!-- Configured Questions List -->
-            <p class="section-label">
-              Configured Questions
-              <span class="badge ms-1"
-                    style="background-color: #003366; font-size: 0.65rem;"
-                    th:text="${#lists.size(questions)}">0</span>
-            </p>
-
-            <div th:if="${#lists.isEmpty(questions)}"
-                 class="text-center text-muted py-3 small">
-              <i class="bi bi-patch-question fs-3 d-block mb-2 opacity-50"></i>
-              No custom questions added yet.
-            </div>
-
-            <!-- Question Items -->
-            <div class="d-flex flex-column gap-3">
-              <div th:each="q, qStat : ${questions}"
-                   class="question-card p-3 shadow-sm">
-
-                <div class="d-flex justify-content-between align-items-start">
-                  <div class="flex-grow-1 me-2">
-                    <span class="text-muted small fw-semibold me-1"
-                          th:text="${qStat.index + 1} + '.'">1.</span>
-                    <!--
-                         ScholarshipQuestion.questionText [26]
-                         NOT q.prompt — actual field is questionText
-                    -->
-                    <span class="small" th:text="${q.questionText}">
-                      Question text
-                    </span>
-                  </div>
-
-                  <!-- Delete Button (DRAFT only) -->
-                  <form th:if="${scholarship.status.name() == 'DRAFT'}"
-                        th:action="@{/support/scholarships/{sid}/questions/{qid}/delete
-                                   (sid=${scholarship.id}, qid=${q.id})}"
-                        method="post" class="flex-shrink-0">
-                    <button type="submit"
-                            class="btn btn-sm btn-outline-danger py-0 px-2"
-                            title="Remove question">
-                      <i class="bi bi-trash3"></i>
-                    </button>
-                  </form>
-                </div>
-
-                <!-- Question Meta Badges -->
-                <div class="d-flex gap-2 mt-2">
-                  <!--
-                       inputType from ScholarshipQuestion [26]
-                  -->
-                  <span class="badge"
-                        style="background-color: #e8eef5; color: #003366;
-                               font-size: 0.7rem;"
-                        th:text="${q.inputType}">
-                    Text
-                  </span>
-                  <!--
-                       isRequired field from ScholarshipQuestion [26]
-                       Lombok generates isRequired() getter for boolean isRequired
-                  -->
-                  <span th:if="${q.required}"
-                        class="badge"
-                        style="background-color: #fff0f0; color: #CC0033;
-                               font-size: 0.7rem;">
-                    Required
-                  </span>
-                  <span th:unless="${q.required}"
-                        class="badge bg-light text-muted"
-                        style="font-size: 0.7rem;">
-                    Optional
-                  </span>
-                </div>
-
-              </div>
-            </div>
-
-          </div>
         </div>
-      </div>
-
     </div>
+</div>
 
-    <p class="text-center text-muted small mt-5">
-      &copy; 2026 University of Arizona &mdash; UASAMS &mdash; All rights reserved.
-    </p>
-
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

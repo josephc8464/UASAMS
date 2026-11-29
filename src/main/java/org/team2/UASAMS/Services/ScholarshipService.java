@@ -27,10 +27,6 @@ public class ScholarshipService {
 
     private final ScholarshipRepository scholarshipRepository;
 
-    /**
-     * Periodically scans for {@link ScholarshipStatus#OPEN} scholarships whose submission
-     * deadline has passed and automatically transitions them to {@link ScholarshipStatus#CLOSED}.
-     */
     @Transactional
     @Scheduled(fixedRate = 60000) // Runs every 60 seconds (adjust as needed)
     public void closeExpiredScholarships() {
@@ -54,13 +50,6 @@ public class ScholarshipService {
         this.scholarshipRepository = scholarshipRepository;
     }
 
-    /**
-     * Retrieves a single {@link Scholarship} by its unique primary key identifier.
-     *
-     * @param id unique identifier of the scholarship
-     * @return the matching {@link Scholarship} entity
-     * @throws IllegalArgumentException if no scholarship exists with {@code id}
-     */
     public Scholarship getScholarshipById(Long id) {
         return scholarshipRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Scholarship not found with id: " + id));
@@ -83,55 +72,6 @@ public class ScholarshipService {
         return scholarshipRepository.findAll();
     }
 
-    /**
-     * Filters open scholarships by optional keyword, major, and award range.
-     * Uses repository-level queries where possible for database efficiency.
-     *
-     * @param keyword    optional name search string
-     * @param major      optional Major enum filter
-     * @param minAward   optional minimum award amount
-     * @param maxAward   optional maximum award amount
-     * @return filtered list of open Scholarship entities
-     */
-    public List<Scholarship> filterOpenScholarships(
-            String keyword,
-            Major major,
-            Float minAward,
-            Float maxAward) {
-
-        // Start from database-level OPEN filter [31]
-        List<Scholarship> results = (keyword != null && !keyword.isBlank())
-                ? scholarshipRepository.findByNameContainingIgnoreCase(keyword.trim())
-                        .stream()
-                        .filter(s -> s.getStatus() == ScholarshipStatus.OPEN)
-                        .toList()
-                : scholarshipRepository.findByStatus(ScholarshipStatus.OPEN);
-
-        // Major filter — include scholarships open to all majors
-        // (empty eligibleMajors set) OR containing the selected major [13]
-        if (major != null) {
-            results = results.stream()
-                    .filter(s -> s.getEligibleMajors().isEmpty()
-                            || s.getEligibleMajors().contains(major))
-                    .toList();
-        }
-
-        // Award amount range filters [13]
-        if (minAward != null) {
-            results = results.stream()
-                    .filter(s -> s.getAwardAmount() >= minAward)
-                    .toList();
-        }
-
-        if (maxAward != null) {
-            results = results.stream()
-                    .filter(s -> s.getAwardAmount() <= maxAward)
-                    .toList();
-        }
-
-        return results;
-    }
-    
     /**
      * Validates input constraints, normalizes fields, and persists a new {@link Scholarship} listing.
      *
