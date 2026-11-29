@@ -122,16 +122,17 @@ public class StudentUserService {
             Integer studentIdNum,
             String firstName,
             String lastName,
-            Major major,
+            String major,
             Float minGpa,
             LocalDate birthdayFrom,
             LocalDate birthdayTo) {
+        Major m = Major.fromString(major);
 
         return studentUserRepository.searchStudents(
                 studentIdNum,
                 (firstName != null && !firstName.isBlank()) ? firstName.trim() : null,
                 (lastName != null && !lastName.isBlank()) ? lastName.trim() : null,
-                major,
+                m,
                 minGpa,
                 birthdayFrom,
                 birthdayTo
@@ -156,7 +157,7 @@ public class StudentUserService {
             float gpa,
             LocalDate birthday,
             LocalDate graduationDate,
-            Major major) {
+            String major) {
 
         if (user == null || user.getId() == null) {
             throw new IllegalArgumentException("Existing user must be saved before promotion");
@@ -168,9 +169,11 @@ public class StudentUserService {
             throw new IllegalArgumentException("GPA must be between 0.0 and 4.0");
         }
 
+        Major m = Major.fromString(major);
+
         user.addRole(UserRole.ROLE_STUDENT);
         userRepository.save(user);
-        userRepository.promoteToStudentTable(user.getId(), studentIdNum, gpa, birthday, graduationDate, major);
+        userRepository.promoteToStudentTable(user.getId(), studentIdNum, gpa, birthday, graduationDate, m);
 
         return studentUserRepository.findById(user.getId())
                 .orElseThrow(() -> new IllegalStateException("Failed to load promoted StudentUser"));

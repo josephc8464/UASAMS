@@ -92,7 +92,7 @@ public class ScholarshipManagementController {
             @RequestParam float awardAmount,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime deadline,
             @RequestParam(required = false) String disbursementInstructions,
-            @RequestParam(required = false) ScholarshipStatus status,
+            @RequestParam(required = false) String status,
             Model model,
             RedirectAttributes redirectAttributes) {
         try {
@@ -173,7 +173,7 @@ public class ScholarshipManagementController {
             @RequestParam(required = false) String description,
             @RequestParam(required = false) Float awardAmount,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime deadline,
-            @RequestParam(required = false) ScholarshipStatus status,
+            @RequestParam(required = false) String status,
             @RequestParam(required = false) String providerContact,
             @RequestParam(required = false) Set<String> eligibleMajors,
             @RequestParam(required = false) String disbursementInstructions,
@@ -277,11 +277,11 @@ public class ScholarshipManagementController {
     public String addScholarshipQuestion(
             @PathVariable Long scholarshipId,
             @RequestParam String prompt,
-            @RequestParam(defaultValue = "TEXT") ScholarshipQuestionInputType inputType,
+            @RequestParam(defaultValue = "TEXT") String inputType,
             @RequestParam(defaultValue = "false") boolean required,
             RedirectAttributes redirectAttributes) {
         try {
-            scholarshipQuestionService.addQuestion(scholarshipId, prompt, required, inputType.name());
+            scholarshipQuestionService.addQuestion(scholarshipId, prompt, required, inputType);
             redirectAttributes.addFlashAttribute("successMessage", "Question added successfully.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());

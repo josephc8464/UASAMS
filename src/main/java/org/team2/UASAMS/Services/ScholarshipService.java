@@ -95,10 +95,12 @@ public class ScholarshipService {
      */
     public List<Scholarship> filterOpenScholarships(
             String keyword,
-            Major major,
+            String major,
             Float minAward,
             Float maxAward) {
-
+        
+        Major m = Major.fromString(major);
+        
         // Start from database-level OPEN filter [31]
         List<Scholarship> results = (keyword != null && !keyword.isBlank())
                 ? scholarshipRepository.findByNameContainingIgnoreCase(keyword.trim())
@@ -109,10 +111,10 @@ public class ScholarshipService {
 
         // Major filter — include scholarships open to all majors
         // (empty eligibleMajors set) OR containing the selected major [13]
-        if (major != null) {
+        if (m != null) {
             results = results.stream()
                     .filter(s -> s.getEligibleMajors().isEmpty()
-                            || s.getEligibleMajors().contains(major))
+                            || s.getEligibleMajors().contains(m))
                     .toList();
         }
 
@@ -157,7 +159,7 @@ public class ScholarshipService {
             float awardAmount,
             LocalDateTime deadline,
             String disbursementInstructions,
-            ScholarshipStatus status) {
+            String status) {
 
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Scholarship name is required");
@@ -178,7 +180,7 @@ public class ScholarshipService {
         scholarship.setDescription(description != null ? description.trim() : "");
         scholarship.setAwardAmount(awardAmount);
         scholarship.setDeadline(deadline);
-        scholarship.setStatus(status != null ? status : ScholarshipStatus.DRAFT);
+        scholarship.setStatus(status != null ? ScholarshipStatus.fromString(status) : ScholarshipStatus.DRAFT);
 
         scholarship.setProviderContact(providerContact != null && !providerContact.isBlank() ? providerContact.trim() : null);
         scholarship.setEligibleMajors(Major.fromStrings(eligibleMajors));

@@ -36,7 +36,7 @@ public class ScholarshipSearchController {
     @GetMapping
     public String listOpenScholarships(
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) Major major,
+            @RequestParam(required = false) String major,
             @RequestParam(required = false) Float minAward,
             @RequestParam(required = false) Float maxAward,
             Model model) {

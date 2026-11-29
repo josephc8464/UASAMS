@@ -73,7 +73,7 @@ public class RoleController {
     @PostMapping
     public String studentSignUp(
             @RequestParam int studentIdNum,
-            @RequestParam Major major,
+            @RequestParam String major,
             @RequestParam float gpa,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate birthday,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate gradDate,

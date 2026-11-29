@@ -47,7 +47,7 @@ public class ApplicantSearchController {
             @RequestParam(required = false) Integer studentIdNum,
             @RequestParam(required = false) String firstName,
             @RequestParam(required = false) String lastName,
-            @RequestParam(required = false) Major major,
+            @RequestParam(required = false) String major,
             @RequestParam(required = false) Float minGpa,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate birthdayFrom,
