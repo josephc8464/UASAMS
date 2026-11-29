@@ -108,7 +108,7 @@ public class ScholarshipManagementController {
             redirectAttributes.addFlashAttribute(
                     "successMessage",
                     "Scholarship \"" + created.getName() + "\" created successfully.");
-            return "redirect:/faculty/scholarships/" + created.getId() + "/edit";
+            return "redirect:/support/scholarships/" + created.getId() + "/edit";
         } catch (IllegalArgumentException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
             model.addAttribute("majors", Major.values());
@@ -147,7 +147,7 @@ public class ScholarshipManagementController {
             return "faculty/edit-scholarship";
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
-            return "redirect:/faculty/scholarships";
+            return "redirect:/support/scholarships";
         }
     }
 
@@ -194,7 +194,7 @@ public class ScholarshipManagementController {
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/faculty/scholarships/" + scholarshipId + "/edit";
+        return "redirect:/support/scholarships/" + scholarshipId + "/edit";
     }
 
     /**
@@ -216,7 +216,7 @@ public class ScholarshipManagementController {
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/faculty/scholarships/" + scholarshipId + "/edit";
+        return "redirect:/support/scholarships/" + scholarshipId + "/edit";
     }
 
     /**
@@ -238,7 +238,7 @@ public class ScholarshipManagementController {
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/faculty/scholarships/" + scholarshipId + "/edit";
+        return "redirect:/support/scholarships/" + scholarshipId + "/edit";
     }
 
     /**
@@ -260,7 +260,7 @@ public class ScholarshipManagementController {
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/faculty/scholarships/" + scholarshipId + "/edit";
+        return "redirect:/support/scholarships/" + scholarshipId + "/edit";
     }
 
     /**
@@ -286,7 +286,7 @@ public class ScholarshipManagementController {
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/faculty/scholarships/" + scholarshipId + "/edit";
+        return "redirect:/support/scholarships/" + scholarshipId + "/edit";
     }
 
     /**
@@ -308,6 +308,6 @@ public class ScholarshipManagementController {
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/faculty/scholarships/" + scholarshipId + "/edit";
+        return "redirect:/support/scholarships/" + scholarshipId + "/edit";
     }
 }
