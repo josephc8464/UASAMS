@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UASAMS - Applicant Search</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        rel="stylesheet"/>
+  <style>
+    body { background-color: #F4F4F4; }
+    .btn-ua-primary {
+      background-color: #003366; border-color: #003366; color: #FFFFFF;
+    }
+    .btn-ua-primary:hover {
+      background-color: #002244; border-color: #002244; color: #FFFFFF;
+    }
+    .ua-card { border-top: 4px solid #003366; border-radius: 0.5rem; }
+    .ua-card-filter { border-top: 4px solid #CC0033; border-radius: 0.5rem; }
+    .ua-page-header {
+      background: linear-gradient(135deg, #003366 0%, #002244 100%);
+      color: white; border-radius: 0.5rem;
+    }
+    .table th {
+      background-color: #003366; color: white;
+      font-size: 0.8rem; text-transform: uppercase;
+      letter-spacing: 0.05rem; font-weight: 600; border: none;
+    }
+    .table td { vertical-align: middle; font-size: 0.9rem; }
+    .form-control:focus, .form-select:focus {
+      border-color: #003366;
+      box-shadow: 0 0 0 0.2rem rgba(0, 51, 102, 0.2);
+    }
+    .active-filter-badge {
+      background-color: #e8eef5; color: #003366;
+      font-size: 0.8rem; padding: 0.3rem 0.6rem;
+      border-radius: 0.375rem;
+    }
+    .gpa-pill {
+      background-color: #003366; color: white;
+      font-size: 0.75rem; padding: 0.2rem 0.5rem;
+      border-radius: 0.375rem; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div th:replace="~{fragments/navbar :: navbar-faculty}"></div>
+
+  <div class="container mt-4 mb-5">
+
+    <div th:replace="~{fragments/flash-messages :: flashMessages}"></div>
+
+    <!--
+         ApplicantSearchController.searchApplicants() populates [new controller]:
+         students       — List<StudentUser> (filtered)
+         majors         — Major.values()
+         studentIdNum   — retained Integer
+         firstName      — retained String
+         lastName       — retained String
+         selectedMajor  — retained Major
+         minGpa         — retained Float
+         birthdayFrom   — retained LocalDate
+         birthdayTo     — retained LocalDate
+         filtersActive  — boolean
+    -->
+
+    <!-- Page Header -->
+    <div class="ua-page-header p-4 mb-4 shadow-sm">
+      <div class="row align-items-center">
+        <div class="col-md-9">
+          <p class="mb-1 opacity-75 small text-uppercase fw-semibold"
+             style="letter-spacing: 0.08rem;">Faculty Portal</p>
+          <h1 class="fw-bold mb-1 fs-3">Applicant Search</h1>
+          <p class="mb-0 opacity-75 small">
+            Search and filter registered student applicants by profile criteria
+          </p>
+        </div>
+        <div class="col-md-3 text-md-end mt-3 mt-md-0">
+          <i class="bi bi-person-search"
+             style="font-size: 5rem; opacity: 0.15;"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Card -->
+    <!--
+         GET form — params sent as query strings matching
+         @RequestParam names in ApplicantSearchController
+    -->
+    <div class="card shadow-sm ua-card-filter mb-4">
+      <div class="card-header py-3"
+           style="background-color: #CC0033; color: white; border-radius: 0;">
+        <h5 class="mb-0 fw-semibold">
+          <i class="bi bi-funnel me-2"></i>Search Filters
+        </h5>
+      </div>
+      <div class="card-body p-4">
+        <form th:action="@{/faculty/applicants}" method="get">
+          <div class="row g-3 align-items-end">
+
+            <!-- Student ID -->
+            <!--
+                 StudentUser.studentIdNum — int [14]
+                 Exact match filter
+            -->
+            <div class="col-md-2">
+              <label for="studentIdNum" class="form-label fw-semibold small">
+                Student ID
+              </label>
+              <input type="number"
+                     class="form-control"
+                     id="studentIdNum"
+                     name="studentIdNum"
+                     placeholder="e.g. 20451234"
+                     th:value="${studentIdNum}"/>
+            </div>
+
+            <!-- First Name -->
+            <!--
+                 StudentUser.firstName (via User) — String [15]
+                 Partial match (LIKE %value%)
+            -->
+            <div class="col-md-2">
+              <label for="firstName" class="form-label fw-semibold small">
+                First Name
+              </label>
+              <input type="text"
+                     class="form-control"
+                     id="firstName"
+                     name="firstName"
+                     placeholder="e.g. Jane"
+                     th:value="${firstName}"/>
+            </div>
+
+            <!-- Last Name -->
+            <!--
+                 StudentUser.lastName (via User) — String [15]
+                 Partial match (LIKE %value%)
+            -->
+            <div class="col-md-2">
+              <label for="lastName" class="form-label fw-semibold small">
+                Last Name
+              </label>
+              <input type="text"
+                     class="form-control"
+                     id="lastName"
+                     name="lastName"
+                     placeholder="e.g. Doe"
+                     th:value="${lastName}"/>
+            </div>
+
+            <!-- Major -->
+            <!--
+                 Major.values() from model
+                 Major.toString() returns displayName [18]
+            -->
+            <div class="col-md-2">
+              <label for="major" class="form-label fw-semibold small">
+                Major
+              </label>
+              <select class="form-select" id="major" name="major">
+                <option value="">-- All Majors --</option>
+                <option th:each="m : ${majors}"
+                        th:value="${m.name()}"
+                        th:text="${m}"
+                        th:selected="${selectedMajor != null
+                                      and selectedMajor == m}">
+                  Major
+                </option>
+              </select>
+            </div>
+
+            <!-- Min GPA -->
+            <!--
+                 StudentUser.gpa — float [14]
+            -->
+            <div class="col-md-1">
+              <label for="minGpa" class="form-label fw-semibold small">
+                Min GPA
+              </label>
+              <input type="number"
+                     class="form-control"
+                     id="minGpa"
+                     name="minGpa"
+                     min="0.00"
+                     max="4.00"
+                     step="0.01"
+                     placeholder="0.00"
+                     th:value="${minGpa}"/>
+            </div>
+
+            <!-- Birthday From -->
+            <!--
+                 StudentUser.birthday — LocalDate [14]
+                 ISO date format for @DateTimeFormat binding
+            -->
+            <div class="col-md-2">
+              <label for="birthdayFrom" class="form-label fw-semibold small">
+                Birthday From
+              </label>
+              <input type="date"
+                     class="form-control"
+                     id="birthdayFrom"
+                     name="birthdayFrom"
+                     th:value="${birthdayFrom}"/>
+            </div>
+
+            <!-- Birthday To -->
+            <div class="col-md-2">
+              <label for="birthdayTo" class="form-label fw-semibold small">
+                Birthday To
+              </label>
+              <input type="date"
+                     class="form-control"
+                     id="birthdayTo"
+                     name="birthdayTo"
+                     th:value="${birthdayTo}"/>
+            </div>
+
+          </div>
+
+          <!-- Action Buttons Row -->
+          <div class="d-flex gap-2 mt-3 pt-3 border-top">
+            <button type="submit"
+                    class="btn btn-ua-primary fw-semibold">
+              <i class="bi bi-search me-2"></i>Search
+            </button>
+            <a th:if="${filtersActive}"
+               th:href="@{/faculty/applicants}"
+               class="btn btn-outline-secondary fw-semibold">
+              <i class="bi bi-x-lg me-1"></i>Clear Filters
+            </a>
+          </div>
+
+          <!-- Active Filter Badges -->
+          <div th:if="${filtersActive}"
+               class="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <span class="text-muted small fw-semibold me-1">
+              Active Filters:
+            </span>
+            <span th:if="${studentIdNum != null}"
+                  class="active-filter-badge">
+              <i class="bi bi-person-badge me-1"></i>
+              ID: <span th:text="${studentIdNum}"></span>
+            </span>
+            <span th:if="${firstName != null and !#strings.isEmpty(firstName)}"
+                  class="active-filter-badge">
+              <i class="bi bi-person me-1"></i>
+              First: <span th:text="${firstName}"></span>
+            </span>
+            <span th:if="${lastName != null and !#strings.isEmpty(lastName)}"
+                  class="active-filter-badge">
+              <i class="bi bi-person me-1"></i>
+              Last: <span th:text="${lastName}"></span>
+            </span>
+            <span th:if="${selectedMajor != null}"
+                  class="active-filter-badge">
+              <i class="bi bi-mortarboard me-1"></i>
+              <span th:text="${selectedMajor}"></span>
+            </span>
+            <span th:if="${minGpa != null}"
+                  class="active-filter-badge">
+              GPA ≥ <span th:text="${minGpa}"></span>
+            </span>
+            <span th:if="${birthdayFrom != null}"
+                  class="active-filter-badge">
+              Born after: <span th:text="${#temporals.format(birthdayFrom, 'MMM dd, yyyy')}"></span>
+            </span>
+            <span th:if="${birthdayTo != null}"
+                  class="active-filter-badge">
+              Born before: <span th:text="${#temporals.format(birthdayTo, 'MMM dd, yyyy')}"></span>
+            </span>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="card shadow-sm ua-card">
+      <div class="card-header py-3 d-flex align-items-center
+                  justify-content-between"
+           style="background-color: #003366; color: white; border-radius: 0;">
+        <h5 class="mb-0 fw-semibold">
+          <i class="bi bi-people me-2"></i>Student Results
+        </h5>
+        <!--
+             students — List<StudentUser> from controller
+        -->
+        <span class="badge bg-light text-dark"
+              th:text="${#lists.size(students)} + ' result(s)'">
+          0 result(s)
+        </span>
+      </div>
+
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th class="ps-4">Student ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Major</th>
+                <th>GPA</th>
+                <th>Birthday</th>
+                <th>Grad Date</th>
+                <th class="text-center">Applications</th>
+              </tr>
+            </thead>
+            <tbody>
+
+              <!-- Empty State -->
+              <tr th:if="${#lists.isEmpty(students)}">
+                <td colspan="8" class="text-center text-muted py-5">
+                  <i class="bi bi-person-x fs-3 d-block mb-2 opacity-50"></i>
+                  <span th:if="${filtersActive}">
+                    No students match your current filters.
+                    <a th:href="@{/faculty/applicants}"
+                       style="color: #003366;">Clear filters</a>
+                    to see all registered students.
+                  </span>
+                  <span th:unless="${filtersActive}">
+                    No registered students found in the system.
+                  </span>
+                </td>
+              </tr>
+
+              <!--
+                   StudentUser fields [14]:
+                   studentIdNum, gpa, birthday, graduationDate, major
+                   Inherited from User [15]:
+                   firstName, lastName, email
+                   applications — List<Application> [14]
+              -->
+              <tr th:each="s : ${students}">
+
+                <!-- Student ID -->
+                <td class="ps-4 fw-semibold text-muted small"
+                    th:text="${s.studentIdNum}">
+                  12345678
+                </td>
+
+                <!-- Full Name -->
+                <td class="fw-semibold"
+                    th:text="${s.firstName + ' ' + s.lastName}">
+                  Jane Doe
+                </td>
+
+                <!-- Email -->
+                <td class="text-muted small" th:text="${s.email}">
+                  jane@arizona.edu
+                </td>
+
+                <!-- Major -->
+                <!--
+                     Major.toString() returns displayName [18]
+                -->
+                <td>
+                  <span class="badge"
+                        style="background-color: #e8eef5; color: #003366;
+                               font-size: 0.75rem;"
+                        th:text="${s.major}">
+                    SOFTWARE ENGINEERING
+                  </span>
+                </td>
+
+                <!-- GPA -->
+                <td>
+                  <span class="gpa-pill"
+                        th:text="${#numbers.formatDecimal(s.gpa, 1, 2)}">
+                    3.85
+                  </span>
+                </td>
+
+                <!-- Birthday -->
+                <!--
+                     StudentUser.birthday — LocalDate [14]
+                -->
+                <td class="text-muted small"
+                    th:text="${#temporals.format(s.birthday, 'MMM dd, yyyy')}">
+                  Jan 15, 2004
+                </td>
+
+                <!-- Graduation Date -->
+                <!--
+                     StudentUser.graduationDate — LocalDate [14]
+                     NOT gradDate — correct field name confirmed
+                -->
+                <td class="text-muted small"
+                    th:text="${#temporals.format(s.graduationDate, 'MMM dd, yyyy')}">
+                  May 15, 2027
+                </td>
+
+                <!-- Application Count -->
+                <!--
+                     StudentUser.applications — List<Application> [14]
+                -->
+                <td class="text-center">
+                  <span class="badge"
+                        th:style="${#lists.size(s.applications) > 0}
+                                   ? 'background-color: #003366;'
+                                   : 'background-color: #6c757d;'"
+                        th:text="${#lists.size(s.applications)} + ' app(s)'">
+                    0 app(s)
+                  </span>
+                </td>
+
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-center text-muted small mt-5">
+      &copy; 2026 University of Arizona &mdash; UASAMS &mdash; All rights reserved.
+    </p>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -71,7 +71,7 @@
   <div class="container mt-4 mb-5">
 
     <!-- Back Link -->
-    <a th:href="@{/faculty/scholarships}"
+    <a th:href="@{/support/scholarships}"
        class="text-decoration-none small mb-3 d-inline-block"
        style="color: #003366;">
       <i class="bi bi-arrow-left me-1"></i>Back to Scholarships
@@ -110,11 +110,11 @@
 
       <div class="card-body p-4">
         <!--
-             ScholarshipManagementController POST /faculty/scholarships/create
+             ScholarshipManagementController POST /support/scholarships/create
              accepts: name, description, providerContact, eligibleMajors,
                       awardAmount, deadline, disbursementInstructions, status [6]
         -->
-        <form th:action="@{/faculty/scholarships/create}" method="post">
+        <form th:action="@{/support/scholarships/create}" method="post">
 
           <!-- Basic Info Section -->
           <p class="section-label">Basic Information</p>
@@ -256,7 +256,7 @@
           <!-- Action Buttons -->
           <div class="d-flex justify-content-between align-items-center pt-3
                       border-top">
-            <a th:href="@{/faculty/scholarships}"
+            <a th:href="@{/support/scholarships}"
                class="btn btn-outline-secondary fw-semibold">
               <i class="bi bi-x-lg me-2"></i>Cancel
             </a>

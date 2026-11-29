@@ -1,6 +1,7 @@
 package org.team2.UASAMS.Services;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -104,6 +105,38 @@ public class StudentUserService {
         return studentUserRepository.save(student);
     }
 
+    /**
+     * Filters students by optional search criteria.
+     * Delegates to a single JPQL query for database-level filtering.
+     *
+     * @param studentIdNum optional exact student ID number
+     * @param firstName    optional partial first name (case-insensitive)
+     * @param lastName     optional partial last name (case-insensitive)
+     * @param major        optional Major enum filter
+     * @param minGpa       optional minimum GPA
+     * @param birthdayFrom optional birthday range start (inclusive)
+     * @param birthdayTo   optional birthday range end (inclusive)
+     * @return filtered list of StudentUser entities
+     */
+    public List<StudentUser> searchStudents(
+            Integer studentIdNum,
+            String firstName,
+            String lastName,
+            Major major,
+            Float minGpa,
+            LocalDate birthdayFrom,
+            LocalDate birthdayTo) {
+
+        return studentUserRepository.searchStudents(
+                studentIdNum,
+                (firstName != null && !firstName.isBlank()) ? firstName.trim() : null,
+                (lastName != null && !lastName.isBlank()) ? lastName.trim() : null,
+                major,
+                minGpa,
+                birthdayFrom,
+                birthdayTo
+        );
+    }
     /**
      * Promotes an existing base {@link User} record into a {@link StudentUser} profile.
      *

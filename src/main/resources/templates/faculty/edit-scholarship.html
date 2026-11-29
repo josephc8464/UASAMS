@@ -53,7 +53,7 @@
 
     <div th:replace="~{fragments/flash-messages :: flashMessages}"></div>
 
-    <a th:href="@{/faculty/scholarships}"
+    <a th:href="@{/support/scholarships}"
        class="text-decoration-none small mb-3 d-inline-block"
        style="color: #003366;">
       <i class="bi bi-arrow-left me-1"></i>All Scholarships
@@ -92,7 +92,7 @@
 
         <!-- Publish: DRAFT only [6] -->
         <form th:if="${scholarship.status.name() == 'DRAFT'}"
-              th:action="@{/faculty/scholarships/{id}/publish(id=${scholarship.id})}"
+              th:action="@{/support/scholarships/{id}/publish(id=${scholarship.id})}"
               method="post">
           <button type="submit" class="btn btn-sm fw-semibold"
                   style="background-color: #003366; color: white; border: none;">
@@ -102,7 +102,7 @@
 
         <!-- Close: OPEN only [6] -->
         <form th:if="${scholarship.status.name() == 'OPEN'}"
-              th:action="@{/faculty/scholarships/{id}/close(id=${scholarship.id})}"
+              th:action="@{/support/scholarships/{id}/close(id=${scholarship.id})}"
               method="post">
           <button type="submit" class="btn btn-sm btn-warning fw-semibold">
             <i class="bi bi-lock me-1"></i>Close Applications
@@ -111,7 +111,7 @@
 
         <!-- Archive: CLOSED only [6] -->
         <form th:if="${scholarship.status.name() == 'CLOSED'}"
-              th:action="@{/faculty/scholarships/{id}/archive(id=${scholarship.id})}"
+              th:action="@{/support/scholarships/{id}/archive(id=${scholarship.id})}"
               method="post">
           <button type="submit" class="btn btn-sm btn-secondary fw-semibold">
             <i class="bi bi-archive me-1"></i>Archive Scholarship
@@ -148,11 +148,11 @@
             </div>
 
             <!--
-                 POST /faculty/scholarships/{id}/update
+                 POST /support/scholarships/{id}/update
                  accepts: name, description, awardAmount, deadline, status,
                           providerContact, eligibleMajors, disbursementInstructions [6]
             -->
-            <form th:action="@{/faculty/scholarships/{id}/update(id=${scholarship.id})}"
+            <form th:action="@{/support/scholarships/{id}/update(id=${scholarship.id})}"
                   method="post">
 
               <p class="section-label">Basic Information</p>
@@ -317,10 +317,10 @@
               <p class="section-label">Add Application Question</p>
 
               <!--
-                   POST /faculty/scholarships/{id}/questions/add
+                   POST /support/scholarships/{id}/questions/add
                    accepts: prompt, inputType, required [6]
               -->
-              <form th:action="@{/faculty/scholarships/{id}/questions/add
+              <form th:action="@{/support/scholarships/{id}/questions/add
                                (id=${scholarship.id})}"
                     method="post" class="mb-4">
 
@@ -406,7 +406,7 @@
 
                   <!-- Delete Button (DRAFT only) -->
                   <form th:if="${scholarship.status.name() == 'DRAFT'}"
-                        th:action="@{/faculty/scholarships/{sid}/questions/{qid}/delete
+                        th:action="@{/support/scholarships/{sid}/questions/{qid}/delete
                                    (sid=${scholarship.id}, qid=${q.id})}"
                         method="post" class="flex-shrink-0">
                     <button type="submit"
