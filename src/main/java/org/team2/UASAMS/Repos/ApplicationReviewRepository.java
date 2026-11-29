@@ -2,7 +2,6 @@ package org.team2.UASAMS.Repos;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.team2.UASAMS.Entities.*;
@@ -23,5 +22,4 @@ public interface ApplicationReviewRepository extends JpaRepository<ApplicationRe
     List<ApplicationReview> findByReviewDateTime(LocalDateTime reviewDateTime);
     List<ApplicationReview> findByComments(String comments);
     List<ApplicationReview> findByApplication(Application application);
-    Optional<ApplicationReview> findByApplicationAndReviewer(Application application, User reviewer);
 }

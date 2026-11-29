@@ -28,7 +28,7 @@ import org.team2.UASAMS.Services.ScholarshipService;
  * @since 11/26/26
  */
 @Controller
-@RequestMapping("/support/scholarships")
+@RequestMapping("/faculty/scholarships")
 public class ScholarshipManagementController {
 
     private final ScholarshipService scholarshipService;

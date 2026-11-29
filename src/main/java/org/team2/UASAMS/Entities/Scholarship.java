@@ -111,13 +111,9 @@ public class Scholarship {
      * Links a custom application question to this scholarship.
      *
      * @param question the {@link ScholarshipQuestion} to attach
-     * @throws IllegalArgumentException if {@code question} is null
-     * @throws IllegalStateException    if the scholarship is not in {@link ScholarshipStatus#DRAFT} status
+     * @throws IllegalStateException if the scholarship is not in {@link ScholarshipStatus#DRAFT} status
      */
     public void addQuestion(ScholarshipQuestion question) {
-        if (question == null) {
-            throw new IllegalArgumentException("Question must not be null.");
-        }
         if (this.status != ScholarshipStatus.DRAFT) {
             throw new IllegalStateException("Cannot add questions to a scholarship not in DRAFT status.");
         }
@@ -126,9 +122,7 @@ public class Scholarship {
             this.questions = new ArrayList<>();
         }
 
-        if (!this.questions.contains(question)) {
-            this.questions.add(question);
-        }
+        this.questions.add(question);
         question.setScholarship(this);
     }
 
@@ -160,13 +154,9 @@ public class Scholarship {
      * Links a student application to this scholarship.
      *
      * @param application the {@link Application} to attach
-     * @throws IllegalArgumentException if {@code application} is null
-     * @throws IllegalStateException    if the scholarship is not in {@link ScholarshipStatus#OPEN} status
+     * @throws IllegalStateException if the scholarship is not in {@link ScholarshipStatus#OPEN} status
      */
     public void addApplication(Application application) {
-        if (application == null) {
-            throw new IllegalArgumentException("Application must not be null.");
-        }
         if (this.status != ScholarshipStatus.OPEN) {
             throw new IllegalStateException("Cannot add applications to a scholarship not in OPEN status.");
         }
@@ -175,9 +165,7 @@ public class Scholarship {
             this.applications = new ArrayList<>();
         }
 
-        if (!this.applications.contains(application)) {
-            this.applications.add(application);
-        }
+        this.applications.add(application);
         application.setScholarship(this);
     }
 
@@ -209,13 +197,9 @@ public class Scholarship {
      * Links a final award selection decision to this scholarship.
      *
      * @param awardSelection the {@link AwardSelection} to attach
-     * @throws IllegalArgumentException if {@code awardSelection} is null
-     * @throws IllegalStateException    if the scholarship is not in {@link ScholarshipStatus#CLOSED} status
+     * @throws IllegalStateException if the scholarship is not in {@link ScholarshipStatus#CLOSED} status
      */
     public void addAwardSelection(AwardSelection awardSelection) {
-        if (awardSelection == null) {
-            throw new IllegalArgumentException("AwardSelection must not be null.");
-        }
         if (this.status != ScholarshipStatus.CLOSED) {
             throw new IllegalStateException("Cannot add award selections to a scholarship not in CLOSED status.");
         }
@@ -224,9 +208,7 @@ public class Scholarship {
             this.awardSelections = new ArrayList<>();
         }
 
-        if (!this.awardSelections.contains(awardSelection)) {
-            this.awardSelections.add(awardSelection);
-        }
+        this.awardSelections.add(awardSelection);
         awardSelection.setScholarship(this);
     }
 

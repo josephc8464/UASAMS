@@ -67,38 +67,4 @@ public class ScholarshipQuestion {
      */
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL)
     private List<ApplicationAnswer> answers = new ArrayList<>();
-
-    /**
-     * Attaches an {@link ApplicationAnswer} to this question and synchronizes both sides.
-     *
-     * @param answer the answer to add
-     * @throws IllegalArgumentException if {@code answer} is null
-     */
-    public void addAnswer(ApplicationAnswer answer) {
-        if (answer == null) {
-            throw new IllegalArgumentException("Answer must not be null.");
-        }
-        if (this.answers == null) {
-            this.answers = new ArrayList<>();
-        }
-        if (!this.answers.contains(answer)) {
-            this.answers.add(answer);
-        }
-        answer.setQuestion(this);
-    }
-
-    /**
-     * Detaches an {@link ApplicationAnswer} from this question and clears the owning reference.
-     *
-     * @param answer the answer to remove
-     */
-    public void removeAnswer(ApplicationAnswer answer) {
-        if (answer == null) {
-            return;
-        }
-        if (this.answers != null) {
-            this.answers.remove(answer);
-        }
-        answer.setQuestion(null);
-    }
 }
