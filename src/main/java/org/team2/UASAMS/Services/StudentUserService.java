@@ -170,12 +170,27 @@ public class StudentUserService {
         }
 
         Major m = Major.fromString(major);
+        if (m == null) {
+            throw new IllegalArgumentException("Invalid academic major selected");
+        }
 
-        user.addRole(UserRole.ROLE_STUDENT);
-        userRepository.save(user);
-        userRepository.promoteToStudentTable(user.getId(), studentIdNum, gpa, birthday, graduationDate, m);
+        User managedUser = userRepository.findById(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("User record not found"));
 
-        return studentUserRepository.findById(user.getId())
+        managedUser.getRoles().remove(UserRole.ROLE_GUEST);
+        managedUser.addRole(UserRole.ROLE_STUDENT);
+        userRepository.saveAndFlush(managedUser);
+
+        userRepository.promoteToStudentTable(
+                managedUser.getId(),
+                studentIdNum,
+                gpa,
+                birthday,
+                graduationDate,
+                m.name()
+        );
+
+        return studentUserRepository.findById(managedUser.getId())
                 .orElseThrow(() -> new IllegalStateException("Failed to load promoted StudentUser"));
     }
 }

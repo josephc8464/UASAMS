@@ -36,7 +36,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @param graduationDate expected graduation date
      * @param major          student's declared {@link Major}
      */
-    @Modifying
+@   Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
         INSERT INTO student_users (id, student_id_num, gpa, birthday, graduation_date, major)
         VALUES (:id, :studentIdNum, :gpa, :birthday, :graduationDate, :major)
@@ -47,6 +47,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("gpa") float gpa,
             @Param("birthday") LocalDate birthday,
             @Param("graduationDate") LocalDate graduationDate,
-            @Param("major") Major major
+            @Param("major") String major
     );
 }

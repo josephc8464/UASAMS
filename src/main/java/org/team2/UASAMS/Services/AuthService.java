@@ -42,11 +42,11 @@ public class AuthService {
      * @throws RuntimeException if no matching user record is found in the database
      */
     public User getLoggedInProfile() {
-        String email = SecurityContextHolder.getContext()
+        String username = SecurityContextHolder.getContext()
                 .getAuthentication()
                 .getName();
 
-        return userRepository.findByEmail(email)
+        return userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Logged-in profile not found"));
     }
 
