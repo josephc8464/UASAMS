@@ -136,7 +136,7 @@ Because UASAMS uses server-side **Spring MVC** (`@Controller`) rather than state
 
 1. **Clone the repository:**
    ```bash
-   git clone [<repository-url>](https://github.com/josephc8464/UASAMS)
+   git clone https://github.com/josephc8464/UASAMS
    cd UASAMS
    ```
 
